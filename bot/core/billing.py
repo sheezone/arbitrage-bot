@@ -84,6 +84,9 @@ def opportunity_key(game: str, team_a: str, team_b: str, start_time_utc: str) ->
 # First purchase is cheaper (owner 2026-10-12: "первую подписку дешёвую, а вторую уже
 # 299") -- shown INSTEAD of the 7-day plan to anyone who has never paid.
 FIRST_PLAN = Plan(id="7d_first", days=7, label="7 дней — первая покупка", price_rub=149, price_stars=100, price_usdt=1.75)
+# Owner 2026-12-06: first-purchase discount reset for everyone -- only payments made
+# after this moment use it up, so past buyers can take 149 once more.
+DISCOUNT_RESET_AT = "2026-12-06T19:30:00+00:00"
 
 PLANS_BY_ID: dict[str, Plan] = {p.id: p for p in [*PLANS, *RETIRED_PLANS, TEST_PLAN, FIRST_PLAN]}
 

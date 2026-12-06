@@ -1531,7 +1531,7 @@ def register_api(
     # through the ЮKassa REST API (bot/core/payments.py), polled -- no webhook.
 
     def _plans_for(user: UserSettings) -> list[billing.Plan]:
-        if repo.has_paid(user.chat_id):
+        if repo.has_paid_since(user.chat_id, billing.DISCOUNT_RESET_AT):
             return list(billing.PLANS)
         return [billing.FIRST_PLAN if p.id == "7d" else p for p in billing.PLANS]
 

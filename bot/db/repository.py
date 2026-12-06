@@ -280,6 +280,11 @@ class Repository:
     def has_paid(self, chat_id: int) -> bool:
         return self._conn.execute("SELECT 1 FROM payments WHERE chat_id = ? LIMIT 1", (chat_id,)).fetchone() is not None
 
+    def has_paid_since(self, chat_id: int, since_iso: str) -> bool:
+        return self._conn.execute(
+            "SELECT 1 FROM payments WHERE chat_id = ? AND paid_at >= ? LIMIT 1", (chat_id, since_iso)
+        ).fetchone() is not None
+
     def ai_pending_stake(self) -> float:
         return float(self._conn.execute("SELECT SUM(stake) FROM ai_bets WHERE result IS NULL").fetchone()[0] or 0.0)
 
