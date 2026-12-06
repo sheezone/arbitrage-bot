@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from bot.core import billing
 from bot.core.emoji import vi
 from bot.core.arbitrage import calc_stakes
-from bot.analysis.ai import AI_FREE_PER_DAY, AI_PAID_PER_DAY
+from bot.analysis.ai import AI_FREE_PER_DAY, AI_PAID_PER_DAY, AI_TRIAL_PER_DAY
 from bot.core.flags import national_flag
 from bot.analysis.catalog import SPORTS, FootballMatch, _name_score, combat_disciplines, esports_games, football_countries, find_match, get_catalog, get_full_line, match_by_teams
 from bot.analysis.picks import SHOWN_PICKS_HOURS, build_expresses, express_key, pick_from_row, upcoming_picks
@@ -272,7 +272,9 @@ def register_api(
         used = {m for m in used if not _is_skip(m)}
         if billing.is_admin(user, admin_chat_ids):
             return None, used
-        return (AI_PAID_PER_DAY if billing.has_access(user, now, admin_chat_ids) else AI_FREE_PER_DAY), used
+        if not billing.has_access(user, now, admin_chat_ids):
+            return AI_FREE_PER_DAY, used
+        return (AI_PAID_PER_DAY if repo.has_paid(user.chat_id) else AI_TRIAL_PER_DAY), used
 
     def _log(chat_id: int, action: str) -> None:
         # Admin "активность" screen (owner 2026-10-09): admins themselves are never

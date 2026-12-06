@@ -55,7 +55,7 @@ async def _expiry(repo: Repository, bot: Bot, admins: frozenset[int], webapp_url
             price = billing.FIRST_PLAN.price_rub if not repo.has_paid(user.chat_id) else billing.PLANS[0].price_rub
             text = (f"⏳ <b>Бесплатный MAX закончится через {left} ч</b>\n\n"
                     "После этого разборы матчей будут доступны только по подписке.\n"
-                    f"Оформите MAX — первая неделя всего за <b>{price} ₽</b>: до 5 разборов в день, "
+                    f"Оформите MAX — первая неделя всего за <b>{price} ₽</b>: до 10 разборов в день, "
                     "ставка ИИ и подробный разбор за час до матча.")
         else:
             text = (f"⏳ <b>Подписка MAX закончится через {left} ч</b>\n\n"

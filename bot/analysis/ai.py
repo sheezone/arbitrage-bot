@@ -42,7 +42,8 @@ SURE_CONFIDENCE = ("средняя", "высокая", "очень высока�
 HIGH_CONFIDENCE = ("высокая", "очень высокая")
 # Distinct matches a user may open per MSK day (re-opening one already opened is free).
 AI_FREE_PER_DAY = 0  # owner 2026-11-07: no free analyses -- MAX only (bonus analyses still work)
-AI_PAID_PER_DAY = 5
+AI_PAID_PER_DAY = 10  # owner 2026-12-06: paying MAX users get 10 a day
+AI_TRIAL_PER_DAY = 5  # free MAX (trial / gifted days, never paid) keeps 5
 
 SCHEMA = {
     "type": "object",
