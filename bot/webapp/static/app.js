@@ -19,8 +19,8 @@
   // connection -- feels intentional/branded rather than like a loading glitch.
   const SPLASH_MIN_MS = 550;
   const splashShownAt = Date.now();
-  // СБП logo mark (owner 2026-12-06: the ⚡ emoji looked wrong next to ⭐/💳)
-  const SBP_ICON = `<svg class="sbp-ic" viewBox="0 0 58 85" width="13" height="19" aria-hidden="true"><path fill="#5B57A2" d="M0 18.6L8.6 34v16.6L0 66z"/><path fill="#63B22F" d="M24.5 0v33.6L8.6 34z"/><path fill="#1D9A4A" d="M24.5 0l8.6 18.5v20.4l-8.6-5.3z"/><path fill="#ED6F26" d="M24.5 0l33.3 23.4H41.3l-8.2-4.9z"/><path fill="#D90751" d="M33.1 28.4l8.2-5h16.5L33.1 38.5z"/><path fill="#1487C9" d="M24.5 84.6V51L8.6 50.6z"/><path fill="#0F6FB4" d="M24.5 84.6l8.6-18.5V45.7L24.5 51z"/><path fill="#FAB718" d="M24.5 84.6l33.3-23.4H41.3l-8.2 4.9z"/><path fill="#8E3D9B" d="M33.1 56.2l8.2 5h16.5L33.1 46.1z"/></svg>`;
+  // Official СБП logo mark (owner 2026-12-06), paths from Wikimedia "Faster Payment System Russia logo.svg"
+  const SBP_ICON = `<svg class="sbp-ic" viewBox="0 0 97.3 120" width="15" height="18" aria-hidden="true"><path d="M0 26.12l14.532 25.975v15.844L.017 93.863 0 26.12z" fill="#5B57A2"/><path d="M55.797 42.643l13.617-8.346 27.868-.026-41.485 25.414V42.643z" fill="#D90751"/><path d="M55.72 25.967l.077 34.39-14.566-8.95V0l14.49 25.967z" fill="#FAB718"/><path d="M97.282 34.271l-27.869.026-13.693-8.33L41.231 0l56.05 34.271z" fill="#ED6F26"/><path d="M55.797 94.007V77.322l-14.566-8.78.008 51.458 14.558-25.993z" fill="#63B22F"/><path d="M69.38 85.737L14.531 52.095 0 26.12l97.223 59.583-27.844.034z" fill="#1487C9"/><path d="M41.24 120l14.556-25.993 13.583-8.27 27.843-.034L41.24 120z" fill="#017F36"/><path d="M.017 93.863l41.333-25.32-13.896-8.526-12.922 7.922L.017 93.863z" fill="#984995"/></svg>`;
   function hideSplash() {
     const el = document.getElementById("splash");
     if (!el) return;
