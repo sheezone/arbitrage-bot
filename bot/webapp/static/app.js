@@ -19,6 +19,8 @@
   // connection -- feels intentional/branded rather than like a loading glitch.
   const SPLASH_MIN_MS = 550;
   const splashShownAt = Date.now();
+  // СБП logo mark (owner 2026-12-06: the ⚡ emoji looked wrong next to ⭐/💳)
+  const SBP_ICON = `<svg class="sbp-ic" viewBox="0 0 58 85" width="13" height="19" aria-hidden="true"><path fill="#5B57A2" d="M0 18.6L8.6 34v16.6L0 66z"/><path fill="#63B22F" d="M24.5 0v33.6L8.6 34z"/><path fill="#1D9A4A" d="M24.5 0l8.6 18.5v20.4l-8.6-5.3z"/><path fill="#ED6F26" d="M24.5 0l33.3 23.4H41.3l-8.2-4.9z"/><path fill="#D90751" d="M33.1 28.4l8.2-5h16.5L33.1 38.5z"/><path fill="#1487C9" d="M24.5 84.6V51L8.6 50.6z"/><path fill="#0F6FB4" d="M24.5 84.6l8.6-18.5V45.7L24.5 51z"/><path fill="#FAB718" d="M24.5 84.6l33.3-23.4H41.3l-8.2 4.9z"/><path fill="#8E3D9B" d="M33.1 56.2l8.2 5h16.5L33.1 46.1z"/></svg>`;
   function hideSplash() {
     const el = document.getElementById("splash");
     if (!el) return;
@@ -132,7 +134,7 @@
       pay_btn: "💳 Оплатить",
       pay_stars: "⭐ Stars",
       pay_card: "💳 Картой",
-      pay_sbp: "⚡ СБП",
+      pay_sbp: "СБП",
       pay_waiting: "Ожидаем оплату… подписка продлится автоматически",
       pay_done: "✅ Оплата получена, подписка продлена!",
       pay_failed: "Оплата не прошла",
@@ -265,7 +267,7 @@ an_news: "Новости (травмы, форма, дисквалификаци
       pay_btn: "💳 Пардохт",
       pay_stars: "⭐ Stars",
       pay_card: "💳 Корт",
-      pay_sbp: "⚡ СБП",
+      pay_sbp: "СБП",
       pay_waiting: "Интизори пардохт… обуна худкор дароз мешавад",
       pay_done: "✅ Пардохт қабул шуд, обуна дароз шуд!",
       pay_failed: "Пардохт анҷом наёфт",
@@ -398,7 +400,7 @@ an_news: "Хабарҳо (ҷароҳатҳо, шакл, дисквалифика
       pay_btn: "💳 Pay",
       pay_stars: "⭐ Stars",
       pay_card: "💳 Card",
-      pay_sbp: "⚡ SBP",
+      pay_sbp: "SBP",
       pay_waiting: "Waiting for payment… your subscription will extend automatically",
       pay_done: "✅ Payment received, subscription extended!",
       pay_failed: "Payment failed",
@@ -1982,7 +1984,7 @@ an_news: "News (injuries, form, suspensions)",
           <button type="button" class="save-btn pay-open-btn">${t("pay_btn")}</button>
           <div class="sub-plan-methods" hidden>
             ${methods
-              .map((m) => `<button type="button" class="chip pay-btn" data-plan="${esc(p.id)}" data-method="${m}">${t("pay_" + m)} · ${priceFor(p, m)}</button>`)
+              .map((m) => `<button type="button" class="chip pay-btn" data-plan="${esc(p.id)}" data-method="${m}">${m === "sbp" ? SBP_ICON + " " : ""}${t("pay_" + m)} · ${priceFor(p, m)}</button>`)
               .join("")}
           </div>
         </div>`
