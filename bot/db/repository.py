@@ -280,6 +280,20 @@ class Repository:
     def has_paid(self, chat_id: int) -> bool:
         return self._conn.execute("SELECT 1 FROM payments WHERE chat_id = ? LIMIT 1", (chat_id,)).fetchone() is not None
 
+    def payments_by_user(self) -> dict[int, dict]:
+        """chat_id -> {count, total_rub, last_at, last_plan} for the admin «Подписки» screen."""
+        from bot.core import billing
+
+        out: dict[int, dict] = {}
+        for r in self._conn.execute(
+            "SELECT chat_id, plan_id, amount, currency, paid_at FROM payments ORDER BY paid_at"
+        ):
+            d = out.setdefault(r["chat_id"], {"count": 0, "total_rub": 0.0, "last_at": None, "last_plan": None})
+            d["count"] += 1
+            d["total_rub"] += billing.to_rub_equivalent(float(r["amount"] or 0), r["currency"])
+            d["last_at"], d["last_plan"] = r["paid_at"], r["plan_id"]
+        return out
+
     def has_paid_since(self, chat_id: int, since_iso: str) -> bool:
         return self._conn.execute(
             "SELECT 1 FROM payments WHERE chat_id = ? AND paid_at >= ? LIMIT 1", (chat_id, since_iso)

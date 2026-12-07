@@ -1408,6 +1408,40 @@ def register_api(
                       "actions": r["actions"].split(",") if r["actions"] else []} for r in recent],
         }
 
+    @app.get("/api/admin/subscribers")
+    async def get_admin_subscribers(authorization: str | None = Header(default=None)):
+        """Admin «Подписки» (owner 2026-12-08): every user with their status -- paid MAX,
+        free MAX (trial / gifted days, never paid) or no access -- plus what they paid."""
+        chat_id = _auth(authorization)
+        user = _get_user(repo, chat_id)
+        if not billing.is_admin(user, admin_chat_ids):
+            raise HTTPException(status_code=403, detail="Только для администраторов")
+        now = datetime.now(timezone.utc)
+        names = repo.user_names()
+        pays = repo.payments_by_user()
+        out = []
+        for u in repo.get_all_users():
+            if u.chat_id in admin_chat_ids:
+                continue
+            access = billing.has_access(u, now, admin_chat_ids)
+            p = pays.get(u.chat_id)
+            status = ("paid" if p else "free") if access else "none"
+            out.append({
+                "chat_id": u.chat_id, "name": names.get(u.chat_id, ""), "status": status,
+                "ever_paid": bool(p), "access_end": billing.access_end(u, now).isoformat(),
+                "joined": u.trial_started_at,
+                "pay_count": p["count"] if p else 0, "paid_rub": round(p["total_rub"]) if p else 0,
+                "last_paid_at": p["last_at"] if p else None,
+            })
+        order = {"paid": 0, "free": 1, "none": 2}
+        out.sort(key=lambda r: (order[r["status"]], -(datetime.fromisoformat(r["access_end"]).timestamp())))
+        return {
+            "counts": {k: sum(r["status"] == k for r in out) for k in order},
+            "ever_paid": sum(r["ever_paid"] for r in out),
+            "revenue_rub": sum(r["paid_rub"] for r in out),
+            "users": out,
+        }
+
     @app.get("/api/admin/stats")
     async def get_admin_stats(authorization: str | None = Header(default=None)):
         """Admin-only aggregate view -- 403 for anyone not in admin_chat_ids, same check

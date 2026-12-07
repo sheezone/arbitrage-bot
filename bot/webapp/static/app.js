@@ -2204,6 +2204,7 @@ an_news: "News (injuries, form, suspensions)",
 
     content.innerHTML = `
       <button type="button" class="pro-buy wide" id="admin-bank-btn" style="margin-bottom:10px">🤖 ИИ-банк — виртуальные 10 000 ₽</button>
+      <button type="button" class="btn-ghost wide" id="admin-subs-btn" style="margin-bottom:10px">💎 Подписки — кто подписан</button>
       <button type="button" class="btn-ghost wide" id="admin-activity-btn" style="margin-bottom:10px">📊 Активность за сегодня</button>
       <button type="button" class="btn-ghost wide" id="admin-userpicks-btn" style="margin-bottom:10px">📋 Разборы пользователей</button>
       
@@ -3658,6 +3659,8 @@ an_news: "News (injuries, form, suspensions)",
     if (b) b.addEventListener("click", () => { haptic("light"); renderAiBankroll(); });
     const a = document.getElementById("admin-activity-btn");
     if (a) a.addEventListener("click", () => { haptic("light"); renderAdminActivity(); });
+    const sb = document.getElementById("admin-subs-btn");
+    if (sb) sb.addEventListener("click", () => { haptic("light"); renderAdminSubs("paid"); });
     const up = document.getElementById("admin-userpicks-btn");
     if (up) up.addEventListener("click", () => { haptic("light"); renderAdminUserPicks(); });
     const x = document.getElementById("admin-expresses-btn");
@@ -3715,6 +3718,37 @@ an_news: "News (injuries, form, suspensions)",
       ${cards}
       <button type="button" class="btn-ghost wide" id="up-back">← К админке</button>`;
     document.getElementById("up-back").addEventListener("click", renderAdmin);
+  }
+
+  // Admin «Подписки» (owner 2026-12-08): who is subscribed and who isn't.
+  // paid = bought MAX and it's active, free = trial / gifted days, none = no access.
+  async function renderAdminSubs(filter) {
+    const s = await api("/api/admin/subscribers");
+    const LBL = { paid: "💎 Купили", free: "🎁 Пробный", none: "⛔ Без доступа" };
+    const dt = (iso) => (iso ? new Date(iso).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—");
+    const rows = s.users.filter((u) => u.status === filter);
+    const list = rows.length
+      ? rows.map((u) => {
+          const until = u.status === "none" ? `истекло ${dt(u.access_end)}` : `до ${dt(u.access_end)}`;
+          const pay = u.ever_paid ? `💰 ${u.pay_count}× · ${u.paid_rub} ₽ · последняя ${dt(u.last_paid_at)}` : "не покупал";
+          return `<div class="admin-user-row"><div class="admin-user-top"><span>${whoName(u)}</span><span>${until}</span></div>
+            <div class="admin-user-period">${pay} · с нами с ${dt(u.joined)}</div></div>`;
+        }).join("")
+      : `<div class="news-empty">Здесь пока никого</div>`;
+    const tabs = ["paid", "free", "none"].map((k) =>
+      `<button type="button" class="chip subs-tab${k === filter ? " active" : ""}" data-f="${k}">${LBL[k]} · ${s.counts[k]}</button>`).join("");
+    content.innerHTML = `
+      <div class="st-hero">
+        <div class="st-big">${s.counts.paid}</div>
+        <div class="st-cap">Сейчас с купленным MAX</div>
+        <div class="ai-sub">Покупали хоть раз: ${s.ever_paid} · Выручка: ${s.revenue_rub} ₽</div>
+      </div>
+      <div class="subs-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${tabs}</div>
+      ${list}
+      <button type="button" class="btn-ghost wide" id="subs-back" style="margin-top:10px">← К админке</button>`;
+    content.querySelectorAll(".subs-tab").forEach((b) =>
+      b.addEventListener("click", () => { haptic("light"); renderAdminSubs(b.dataset.f); }));
+    document.getElementById("subs-back").addEventListener("click", renderAdmin);
   }
 
   // Who actually used the app today and what they did most, admins excluded entirely

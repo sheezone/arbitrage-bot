@@ -863,6 +863,7 @@ input:checked + .slider::before { transform: translateX(19px); background: #0c0f
   transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 .chip:active { transform: scale(0.93); }
+.subs-tab.active { background: var(--accent, #8b5cf6); color: #fff; border-color: transparent; }
 .chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(178, 107, 255, 0.1); }
 
 .save-btn {
