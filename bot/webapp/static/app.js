@@ -621,8 +621,86 @@ an_news: "News (injuries, form, suspensions)",
     loadTab(currentTab, true);
   });
 
+  // Back navigation (owner 2026-12-08): swipe left -> right (or Telegram's ‹ Back) returns
+  // to the previous screen. Tabs keep a small history; sub-screens with their own
+  // «← Назад» button and open modals are closed first.
+  const tabHistory = [];
+  let navBack = false;
+  let navStarted = false; // the very first switchTab (app start) is not a "previous screen"
+
+  function goBack() {
+    if (!analysisModal.hidden) { closeAnalysis(); return true; }
+    if (!statsModal.hidden) { closeStats(); return true; }
+    if (!calcModal.hidden) { closeCalc(); return true; }
+    const ovClose = document.querySelector('.onb [data-a="x"]');
+    if (ovClose) { ovClose.click(); return true; }
+    const subBack = content.querySelector('[id$="-back"]');
+    if (subBack) { subBack.click(); window.scrollTo(0, 0); return true; }
+    while (tabHistory.length && tabHistory[tabHistory.length - 1] === currentTab) tabHistory.pop();
+    const prev = tabHistory.pop() || (currentTab !== "home" ? "home" : null);
+    if (!prev) return false;
+    navBack = true;
+    switchTab(prev);
+    window.scrollTo(0, 0);
+    return true;
+  }
+
+  function syncTgBack() {
+    const bb = tg && tg.BackButton;
+    if (!bb) return;
+    try { currentTab && currentTab !== "home" ? bb.show() : bb.hide(); } catch (e) { /* old client */ }
+  }
+  try { if (tg && tg.BackButton) tg.BackButton.onClick(() => { haptic("light"); goBack(); }); } catch (e) { /* old client */ }
+
+  (function swipeBack() {
+    let sx = 0, sy = 0, st = 0, track = false;
+    const arrow = document.createElement("div");
+    arrow.className = "swipe-back";
+    arrow.textContent = "‹";
+    document.body.appendChild(arrow);
+    const scrollsX = (el) => {
+      for (; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollWidth - el.clientWidth > 4 && getComputedStyle(el).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    const hide = () => { arrow.style.opacity = "0"; arrow.style.transform = "translate(-40px,-50%)"; };
+    document.addEventListener("touchstart", (e) => {
+      track = false;
+      if (e.touches.length !== 1) return;
+      if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+      if (scrollsX(e.target)) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); track = true;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!track) return;
+      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { track = false; hide(); return; }
+      if (dx <= 0) { hide(); return; }
+      const p = Math.min(1, dx / 90);
+      arrow.style.opacity = String(p);
+      arrow.style.transform = `translate(${-40 + p * 52}px,-50%) scale(${0.7 + p * 0.3})`;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!track) return;
+      track = false;
+      hide();
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      const flick = Date.now() - st < 280 && dx > 55;
+      if ((dx > 90 || flick) && Math.abs(dy) < 70) goBack();
+    }, { passive: true });
+    document.addEventListener("touchcancel", () => { track = false; hide(); }, { passive: true });
+  })();
+
   function switchTab(tab) {
+    if (navStarted && !navBack && currentTab && currentTab !== tab) {
+      tabHistory.push(currentTab);
+      if (tabHistory.length > 30) tabHistory.shift();
+    }
+    navBack = false;
+    navStarted = true;
     currentTab = tab;
+    syncTgBack();
     try {
       localStorage.setItem("last_tab", tab);
     } catch (e) {

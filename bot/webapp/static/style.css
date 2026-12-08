@@ -1070,3 +1070,14 @@ input:checked + .slider::before { transform: translateX(19px); background: #0c0f
 .sub-plan-methods[hidden] { display: none; }
 .vilki-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .open-stats-btn { cursor: pointer; }
+
+/* swipe-right-to-go-back indicator (owner 2026-12-08) */
+.swipe-back {
+  position: fixed; left: 0; top: 50%; z-index: 9999; pointer-events: none;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; line-height: 1; padding-bottom: 3px; color: #fff;
+  background: rgba(139, 92, 246, 0.85); box-shadow: 0 0 14px rgba(139, 92, 246, 0.6);
+  opacity: 0; transform: translate(-40px, -50%);
+  transition: opacity .12s ease, transform .12s ease;
+}
