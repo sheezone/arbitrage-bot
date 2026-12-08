@@ -2900,7 +2900,7 @@ an_news: "News (injuries, form, suspensions)",
   function yesterdayFeed(y) {
     if (!y || !y.feed || !y.feed.length) return "";
     return `<div class="yd-feed"><div class="yd-h">✅ Вчера ИИ угадал <span>${y.wins} из ${y.total}</span></div>
-      ${y.feed.map((p) => `<div class="yd-row"><span class="yd-teams">${SPORT_EMOJI[p.sport] || "🏆"} ${teamsLine(p)}</span>
+      ${y.feed.map((p, i) => `<div class="yd-row" style="animation-delay:${0.1 + i * 0.12}s"><i class="yd-ok">✓</i><span class="yd-teams">${SPORT_EMOJI[p.sport] || "🏆"} ${teamsLine(p)}</span>
         <span class="yd-sub">${p.kind === "winner" ? "🏁 " : "🎯 "}${esc(p.label || "")}${p.odds ? ` @ ${Number(p.odds).toFixed(2)}` : ""} · счёт <b>${esc(p.score || "")}</b></span></div>`).join("")}</div>`;
   }
 
