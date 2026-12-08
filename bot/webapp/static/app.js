@@ -2801,7 +2801,7 @@ an_news: "News (injuries, form, suspensions)",
         ${proCard("ai", "brain", tr("t_ai"), hitBadge(h.hit_rate), [tr("c_ai1") + (locked ? "" : quota), tr("c_ai2"), tr("c_ai3")], "ai", locked)}
         ${proCard("picks", "target", tr("t_picks"), `<span class="hb-badge hb-hot">${tr("hot")}</span>`, [tr("c_pk1") + (h.picks_count ? ` · ${h.picks_count}` : ""), tr("c_pk2"), tr("c_pk3")], "picks", locked)}
         <div class="tiles tiles-grid ${h.is_admin ? "tiles-2" : "tiles-1"}" id="home-tiles">
-          <button type="button" class="tile art-t-stats" data-go="aistats"><span class="tile-emoji">${icon("trophy", 34)}</span><span class="tile-label">${tr("tile_stats")}</span></button>
+          <button type="button" class="tile art-t-stats" data-go="aistats">${statsChart()}<span class="tile-label">${tr("tile_stats")}${h.hit_rate && h.hit_rate.total >= h.hit_rate.min_total ? ` · <b class="st-pct">${Math.round((h.hit_rate.wins / h.hit_rate.total) * 100)}%</b>` : ""}</span></button>
           ${h.is_admin ? `<button type="button" class="tile art-t-admin" data-go="admin"><span class="tile-emoji">${icon("wrench", 34)}</span><span class="tile-label">${tr("tile_admin")}</span></button>` : ""}
         </div>
         <p class="home-note">${tr("note")}</p>
@@ -2846,6 +2846,22 @@ an_news: "News (injuries, form, suspensions)",
   }
 
   // Admin panel: Telegram @username / name instead of a bare chat id (owner 2026-11-06).
+  // «Статистика» tile (owner 2026-12-08): a live-looking rising chart instead of the trophy.
+  function statsChart() {
+    const pts = [[0, 62], [30, 54], [60, 58], [90, 42], [120, 47], [150, 30], [180, 34], [210, 18], [240, 22], [270, 8]];
+    const line = pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+    const area = `${line} L270 80 L0 80 Z`;
+    const bars = [16, 24, 20, 30, 26, 38, 34, 46, 42, 54]
+      .map((hgt, i) => `<rect class="sc-bar" x="${i * 27 + 4}" y="${80 - hgt}" width="14" height="${hgt}" rx="3" style="animation-delay:${i * 0.08}s"/>`).join("");
+    return `<svg class="stats-chart" viewBox="0 0 270 80" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="scArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c77dff" stop-opacity=".55"/><stop offset="1" stop-color="#c77dff" stop-opacity="0"/></linearGradient></defs>
+      <g class="sc-grid"><line x1="0" y1="20" x2="270" y2="20"/><line x1="0" y1="40" x2="270" y2="40"/><line x1="0" y1="60" x2="270" y2="60"/></g>
+      ${bars}
+      <path class="sc-area" d="${area}" fill="url(#scArea)"/>
+      <path class="sc-line" d="${line}" pathLength="100"/>
+    </svg><i class="sc-dot"></i>`;
+  }
+
   function whoName(u) {
     return u.name ? `<b>${esc(u.name)}</b> <span class="admin-id">${u.chat_id}</span>` : String(u.chat_id);
   }

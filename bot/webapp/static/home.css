@@ -776,3 +776,18 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
   display: flex; align-items: center; justify-content: center; animation: ldPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); box-shadow: 0 0 10px rgba(43, 212, 138, 0.7); }
 @keyframes ldPop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
 .admin-id { font-size: 11px; opacity: 0.55; font-weight: 400; }
+
+/* «Статистика» tile chart (owner 2026-12-08) */
+.art-t-stats .stats-chart { position: absolute; left: 10px; right: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 36px); overflow: visible; }
+.stats-chart .sc-grid line { stroke: rgba(199, 125, 255, 0.14); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.stats-chart .sc-bar { fill: rgba(139, 92, 246, 0.22); transform-origin: bottom; transform-box: fill-box; animation: scBar 4s ease-in-out infinite; }
+.stats-chart .sc-area { opacity: 0; animation: scArea 4s ease-in-out infinite; }
+.stats-chart .sc-line { fill: none; stroke: #e3b5ff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 5px #c77dff); stroke-dasharray: 100; stroke-dashoffset: 100; animation: scDraw 4s ease-in-out infinite; }
+.art-t-stats .sc-dot { position: absolute; right: 6px; top: calc(10px + (100% - 36px) * 0.1 - 4px); width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px #ff5ce1; opacity: 0; animation: scDot 4s ease-in-out infinite; }
+.art-t-stats .tile-label .st-pct { color: #7dffb0; }
+@keyframes scDraw { 0% { stroke-dashoffset: 100; } 45%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes scArea { 0%, 25% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes scDot { 0%, 40% { opacity: 0; } 48%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes scBar { 0% { transform: scaleY(0.2); } 40%, 85% { transform: scaleY(1); } 100% { transform: scaleY(0.2); } }
+@media (prefers-reduced-motion: reduce) { .stats-chart * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
+.tiles-grid .tile.art-t-stats { height: 124px; }
