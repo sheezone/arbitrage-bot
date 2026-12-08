@@ -599,6 +599,10 @@ class Analyzer:
             else:
                 form_a = form_b = h2h_data = None
                 headlines = await news()
+        # ESPN (owner 2026-12-09): free injuries / last-5 / H2H / BPI / news for the big
+        # leagues -- works without any web search, which the relay no longer provides.
+        from bot.analysis.espn_context import match_context as _espn_context
+        espn_task = asyncio.create_task(_espn_context(match))
         # Injuries (owner 2026-10-15): football-lineups.com is behind Cloudflare for direct
         # requests (403 from the server), so it's read via domain-restricted web search.
         inj_task = asyncio.create_task(self._research(
@@ -640,6 +644,9 @@ class Analyzer:
             general, stats, *ctx = await asyncio.gather(*passes)
             research = general + (f"\n\nСтатистика:\n{stats}" if stats else "") \
                 + (f"\n\nСкрытые факторы:\n{ctx[0]}" if ctx and ctx[0] else "")
+        espn = await espn_task
+        if espn:
+            research = espn + "\n\n" + research
         hockey_extra = await hockey_task if hockey_task else ""
         if hockey_extra:
             research = hockey_extra + "\n\n" + research
