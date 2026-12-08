@@ -2769,7 +2769,21 @@ an_news: "News (injuries, form, suspensions)",
   // Live animation over the MAX cards (owner 2026-12-08, same vibe as the «Статистика»
   // tile): «Готовые прогнозы» draws a rising chart, «ИИ-Прогнозы» fires a neural net.
   function proArtFx(art) {
-    if (art === "picks") return statsChart();
+    if (art === "picks") {
+      // ready forecasts = a stack of bet slips that slide in and get a green ✓ (owner 2026-12-08:
+      // "не как статистика, но в том же стиле")
+      const rows = [["1.85", 64, 40], ["2.10", 52, 46], ["1.67", 70, 34]].map(([odds, w1, w2], i) => {
+        const y = 6 + i * 32;
+        return `<g class="fx-slip" style="animation-delay:${i * 0.45}s">
+          <rect class="fx-slip-bg" x="0" y="${y}" width="196" height="26" rx="8"/>
+          <rect class="fx-slip-t" x="10" y="${y + 7}" width="${w1}" height="5" rx="2.5"/>
+          <rect class="fx-slip-s" x="10" y="${y + 15}" width="${w2}" height="4" rx="2"/>
+          <text class="fx-slip-odds" x="150" y="${y + 17.5}" text-anchor="end">${odds}</text>
+          <g class="fx-check" style="animation-delay:${0.35 + i * 0.45}s"><circle cx="176" cy="${y + 13}" r="8"/><path d="M172 ${y + 13} l3 3 l5 -6"/></g>
+        </g>`;
+      }).join("");
+      return `<svg class="fx fx-slips" viewBox="0 0 200 102" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${rows}</svg>`;
+    }
     if (art === "ai") {
       const n = [[20, 50], [70, 18], [70, 82], [125, 40], [125, 70], [175, 12], [180, 55], [230, 30], [235, 78], [280, 50]];
       const e = [[0, 1], [0, 2], [1, 3], [2, 4], [1, 5], [3, 5], [3, 6], [4, 6], [4, 8], [5, 7], [6, 7], [6, 8], [7, 9], [8, 9], [2, 3]];

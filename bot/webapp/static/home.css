@@ -808,3 +808,17 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 @keyframes fxSignal { 0% { stroke-dashoffset: 100; opacity: 0; } 10% { opacity: .95; } 70% { opacity: .95; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes fxNode { 0%, 100% { transform: scale(.7); opacity: .55; } 50% { transform: scale(1.35); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pro-art .fx * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
+
+/* «Готовые прогнозы»: bet slips sliding in with a ✓ (owner 2026-12-08) */
+.pro-art .fx.fx-slips { left: auto; right: 12px; width: 44%; }
+.fx-slips .fx-slip { opacity: 0; animation: fxSlip 4.5s ease-in-out infinite; }
+.fx-slips .fx-slip-bg { fill: rgba(139, 92, 246, 0.2); stroke: rgba(199, 125, 255, 0.45); stroke-width: 1; }
+.fx-slips .fx-slip-t { fill: rgba(227, 181, 255, 0.85); }
+.fx-slips .fx-slip-s { fill: rgba(199, 125, 255, 0.4); }
+.fx-slips .fx-slip-odds { fill: #e3b5ff; font: 800 11px system-ui, sans-serif; filter: drop-shadow(0 0 4px #c77dff); }
+.fx-slips .fx-check { opacity: 0; transform-box: fill-box; transform-origin: center; animation: fxCheck 4.5s ease-in-out infinite; }
+.fx-slips .fx-check circle { fill: rgba(125, 255, 176, 0.18); stroke: #7dffb0; stroke-width: 1.4; }
+.fx-slips .fx-check path { fill: none; stroke: #7dffb0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fx-slips .fx-check { filter: drop-shadow(0 0 5px #7dffb0); }
+@keyframes fxSlip { 0% { opacity: 0; transform: translateX(24px); } 12%, 85% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(0); } }
+@keyframes fxCheck { 0%, 10% { opacity: 0; transform: scale(0.3); } 18% { opacity: 1; transform: scale(1.25); } 24%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
