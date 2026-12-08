@@ -911,3 +911,26 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .user-chip:empty { display: none; }
 .user-chip .uc-text b { color: #fff; text-shadow: 0 0 8px rgba(199, 125, 255, 0.6); }
 .user-chip .uc-text small { color: #cdb8ee; }
+
+/* analysis screen in the MAX-cards glow style (owner 2026-12-08) */
+.an-hero, .an-block {
+  position: relative; border-radius: 16px !important; border: 1px solid rgba(199, 125, 255, 0.4) !important;
+  background: radial-gradient(circle at 92% 0%, #b26bff33, transparent 50%), radial-gradient(circle at 5% 100%, #1d4dff22, transparent 60%), #0b0716 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 0 #1c0d38, 0 10px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(178, 107, 255, 0.14) !important;
+}
+.an-hero { border-color: rgba(200, 150, 255, 0.55) !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 5px 0 #2a1450, 0 6px 0 #120923, 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 22px rgba(178, 107, 255, 0.22) !important; }
+.an-teams { text-shadow: 0 0 12px rgba(199, 125, 255, 0.45); }
+.an-league, .an-pick-k, .an-f b { color: #e3b5ff !important; text-shadow: 0 0 6px rgba(178, 107, 255, 0.5); }
+.an-h { text-shadow: 0 0 10px rgba(199, 125, 255, 0.45); }
+.an-pick {
+  position: relative; overflow: hidden; border: 1.5px solid rgba(220, 170, 255, 0.8) !important; border-radius: 16px;
+  background: radial-gradient(circle at 90% 0%, #b26bff55, transparent 55%), linear-gradient(180deg, #1e0f38, #0b0716) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 5px 0 #3a1a70, 0 6px 0 #120923, 0 14px 26px rgba(0, 0, 0, 0.5), 0 0 28px rgba(178, 107, 255, 0.35) !important;
+}
+.an-pick::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(227, 181, 255, 0.14), transparent); animation: swShine 4.2s ease-in-out infinite;
+}
+.an-odds { color: #7dffb0 !important; text-shadow: 0 0 8px rgba(125, 255, 176, 0.5); }
+.conf-bars i { background: rgba(199, 125, 255, 0.18); }
+.an-f { border-top-color: rgba(199, 125, 255, 0.16) !important; }
