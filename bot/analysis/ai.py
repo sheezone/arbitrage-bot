@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 CONFIDENCE = ("очень низкая", "низкая", "средняя", "высокая", "очень высокая")
 SURE_CONFIDENCE = ("средняя", "высокая", "очень высокая")
 HIGH_CONFIDENCE = ("высокая", "очень высокая")
+VALUE_EDGE = 3  # percentage points the AI must beat the margin-free market by (value bets)
+VALUE_START = "2026-12-08"  # forward test of the value-only bank starts here (no backfill)
 # Distinct matches a user may open per MSK day (re-opening one already opened is free).
 AI_FREE_PER_DAY = 0  # owner 2026-11-07: no free analyses -- MAX only (bonus analyses still work)
 AI_PAID_PER_DAY = 10  # owner 2026-12-06: paying MAX users get 10 a day
@@ -516,6 +518,15 @@ class Analyzer:
             # self-check only on top matches (owner 2026-10-26: speed)
             if match.is_popular and (option.odds > 2.5 or result["confidence"] in HIGH_CONFIDENCE):
                 result["confidence"] = await self._self_check(match, result, option) or result["confidence"]
+            # Honest confidence (owner 2026-12-08): ~1000 past picks all said 80%+ yet hit 60%,
+            # i.e. the AI just agreed with the bookmaker. Edge = AI's % on the picked
+            # outcome minus the margin-free market %. No real edge -> at most «средняя».
+            mk = result.get("market") or {}
+            side = {"1": "p1", "X": "x", "2": "p2"}.get(option.id) if option.kind in ("1x2", "winner") else None
+            if side and mk:
+                result["edge"] = int(result["probabilities"].get(side, 0)) - int(mk.get(side, 0))
+                if result["edge"] < VALUE_EDGE and result["confidence"] in HIGH_CONFIDENCE:
+                    result["confidence"] = "средняя"
             result["option_id"] = option.id
             result["pick"] = {"id": option.id, "label": option.label, "odds": option.odds}
             self.repo.save_ai_analysis(

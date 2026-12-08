@@ -1310,7 +1310,20 @@ def register_api(
                  "league": b["league"], "label": b["label"], "odds": b["odds"], "confidence": b["confidence"],
                  "stake": b["stake"], "result": b["result"], "payout": b["payout"], "placed_at": b["placed_at"]}
                 for b in repo.ai_bets_since((now - timedelta(days=14)).isoformat())]
-        return {**summary, "week_start": week_start.isoformat(), "bets": bets}
+        # Value bank (owner 2026-12-08): flat 1000 ₽ only on winner picks where the AI's
+        # % beats the margin-free market by VALUE_EDGE+ points. Forward test from VALUE_START.
+        from bot.analysis.ai import VALUE_EDGE, VALUE_START
+
+        vrows = repo._conn.execute(
+            "SELECT result, odds FROM ai_analyses WHERE start_utc >= ? AND odds > 1 AND json_valid(payload) "
+            "AND CAST(json_extract(payload, '$.edge') AS INTEGER) >= ? "
+            "AND IFNULL(json_extract(payload, '$.skip'), 0) != 1", (VALUE_START, VALUE_EDGE)).fetchall()
+        settled = [r for r in vrows if r["result"] in ("win", "lose")]
+        value = {"start": VALUE_START, "edge": VALUE_EDGE, "bets": len(settled),
+                 "wins": sum(r["result"] == "win" for r in settled),
+                 "profit": round(sum(1000 * (r["odds"] - 1) if r["result"] == "win" else -1000 for r in settled)),
+                 "pending": sum(r["result"] is None for r in vrows)}
+        return {**summary, "week_start": week_start.isoformat(), "bets": bets, "value": value}
 
     @app.get("/api/admin/expresses")
     async def get_admin_expresses(authorization: str | None = Header(default=None)):

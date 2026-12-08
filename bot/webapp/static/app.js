@@ -2235,6 +2235,9 @@ an_news: "News (injuries, form, suspensions)",
       </div>
       <div class="ws-block"><div class="an-h">📅 За эту неделю</div>
         <div class="ws-main"><b>${weekSign}${Math.round(s.week_profit).toLocaleString("ru-RU")} ₽</b> · ${s.week_bets} ставок</div></div>
+      ${s.value ? `<div class="ws-block"><div class="an-h">💎 Банк «ценных» ставок (тест с ${esc(s.value.start.slice(8, 10) + "." + s.value.start.slice(5, 7))})</div>
+        <div class="ws-main"><b>${s.value.profit >= 0 ? "+" : ""}${s.value.profit.toLocaleString("ru-RU")} ₽</b> · ${s.value.bets} ставок по 1000 ₽: ${s.value.wins} ✅ / ${s.value.bets - s.value.wins} ❌${s.value.pending ? ` · ⏳ ${s.value.pending}` : ""}</div>
+        <div class="ai-sub">Только победитель, где ИИ видит шанс на ${s.value.edge}+ п.п. выше букмекера</div></div>` : ""}
       ${s.pending_bets ? `<div class="ai-sub">⏳ В игре: ${s.pending_bets} ставок на ${Math.round(s.pending_stake).toLocaleString("ru-RU")} ₽</div>` : ""}
       <div id="bank-chart"></div>
       <h3 class="sec-h">Лента ставок</h3>
