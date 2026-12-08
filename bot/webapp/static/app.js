@@ -2878,9 +2878,9 @@ an_news: "News (injuries, form, suspensions)",
     ov.className = "onb";
     ov.innerHTML = `<div class="onb-card sw-card"><div class="onb-emoji">📸</div>
       <div class="onb-t">Поделитесь выигрышем</div>
-      <div class="onb-s">Загрузите скриншот выигрышного купона. Мы проверим его и покажем в витрине анонимно — без номера купона, баланса и имени. За одобренный выигрыш — <b>+3 разбора</b>.</div>
+      <div class="onb-s">Загрузите скриншот выигрышного купона. Мы проверим его, покажем в витрине и <b>опубликуем скриншот в нашем канале</b> (без вашего имени). Если не хотите показывать баланс или номер купона — закройте их на скриншоте. За одобренный выигрыш — <b>+3 разбора</b>.</div>
       <label class="sw-file"><input type="file" accept="image/*" id="sw-file" hidden><span id="sw-fname">🖼 Выбрать скриншот</span></label>
-      <label class="sw-consent"><input type="checkbox" id="sw-consent"> Разрешаю показать мой выигрыш анонимно</label>
+      <label class="sw-consent"><input type="checkbox" id="sw-consent"> Я согласен(на), что мой выигрыш и скриншот купона будут опубликованы в канале МАТЧ РАДАР</label>
       <button type="button" class="pro-buy onb-btn" id="sw-send">Отправить на проверку</button>
       <button type="button" class="btn-ghost wide" id="sw-close">Отмена</button></div>`;
     document.body.appendChild(ov);
@@ -2899,7 +2899,7 @@ an_news: "News (injuries, form, suspensions)",
       try {
         const image = await imageToJpegBase64(file);
         const r = await api("/api/wins/upload", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image, media_type: "image/jpeg", consent: true }) });
+          body: JSON.stringify({ image, media_type: "image/jpeg", consent: true, consent_channel: true }) });
         ov.remove();
         toast(`Отправлено на проверку ✅ Совпало с матчами бота: ${r.matched} из ${r.legs}`);
       } catch (err) {

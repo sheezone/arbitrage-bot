@@ -1396,9 +1396,9 @@ def register_handlers(
 
     async def _post_win_to_channel(bot: Bot, win) -> None:
         """Approved win -> a news post in our channel (owner 2026-12-08: «посмотрите, что
-        люди сделали благодаря боту»). The user consented to showing the win ANONYMOUSLY,
-        so no name and no screenshot (it can show balance / coupon number) -- only the
-        legs, odds and payout the AI read from the coupon."""
+        люди сделали благодаря боту»). Never the user's name. The coupon screenshot is
+        attached only if they ticked «скриншот будет опубликован в канале» (consent_channel);
+        otherwise only the legs, odds and payout the AI read from the coupon."""
         if not wins_channel_id:
             return
         import html as _html
@@ -1428,8 +1428,15 @@ def register_handlers(
             kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
                 text="📡 Открыть МАТЧ РАДАР", url=f"https://t.me/{bot_username}?start=channel_win")]])
         try:
-            await bot.send_message(wins_channel_id, "\n".join(lines)[:4000], parse_mode="HTML", reply_markup=kb,
-                                   link_preview_options=LinkPreviewOptions(is_disabled=True))
+            # Screenshot only when the user ticked the channel consent (uploads from
+            # 2026-12-08); older wins were consented as «анонимно» -> text only.
+            img = Path(win["image_path"]) if c.get("consent_channel") and win["image_path"] else None
+            if img is not None and img.exists():
+                await bot.send_photo(wins_channel_id, FSInputFile(img), caption="\n".join(lines)[:1024],
+                                     parse_mode="HTML", reply_markup=kb)
+            else:
+                await bot.send_message(wins_channel_id, "\n".join(lines)[:4000], parse_mode="HTML", reply_markup=kb,
+                                       link_preview_options=LinkPreviewOptions(is_disabled=True))
         except Exception:
             logger.exception("Failed to post approved win #%s to channel %s", win["id"], wins_channel_id)
 

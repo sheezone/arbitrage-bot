@@ -148,6 +148,7 @@ class CouponIn(BaseModel):
     image: str  # base64, no data: prefix
     media_type: str
     consent: bool = False
+    consent_channel: bool = False  # 2026-12-08: agreed that the screenshot is posted to our channel
 
 
 class ScreenshotIn(BaseModel):
@@ -776,6 +777,7 @@ def register_api(
             else:
                 leg["bot_pick"] = None
         c["matched"] = matched
+        c["consent_channel"] = bool(body.consent_channel)
         WINS_DIR.mkdir(parents=True, exist_ok=True)
         path = WINS_DIR / f"{uuid.uuid4().hex}.{body.media_type.split('/')[1]}"
         path.write_bytes(base64.b64decode(body.image))
