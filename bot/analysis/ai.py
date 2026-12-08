@@ -638,10 +638,17 @@ class Analyzer:
             # Deeper analysis (owner 2026-10-11): a second, stats-only search pass in
             # parallel with the general one -- numbers (home/away splits, totals trend,
             # table, schedule) rather than news.
-            passes = [self._research(match), self._research(match, STATS_SYSTEM)]
-            if match.sport in CONTEXT_SPORTS:
-                passes.append(self._research(match, CONTEXT_SYSTEM))
-            general, stats, *ctx = await asyncio.gather(*passes)
+            from bot.analysis import websearch as _ws
+            espn_pre = await espn_task
+            if espn_pre and _ws.tavily_available() and not _ws.serper_available():
+                passes = []  # ESPN already has the facts -- save the free Tavily quota for leagues ESPN lacks
+            elif _ws.tavily_available() and not _ws.serper_available():
+                passes = [self._research(match)]  # one general pass on the free plan
+            else:
+                passes = [self._research(match), self._research(match, STATS_SYSTEM)]
+                if match.sport in CONTEXT_SPORTS:
+                    passes.append(self._research(match, CONTEXT_SYSTEM))
+            general, stats, *ctx = [*(await asyncio.gather(*passes)), "", ""]
             research = general + (f"\n\nСтатистика:\n{stats}" if stats else "") \
                 + (f"\n\nСкрытые факторы:\n{ctx[0]}" if ctx and ctx[0] else "")
         espn = await espn_task
@@ -685,7 +692,11 @@ class Analyzer:
         # gateway's search model, which runs several web searches and writes the summary
         # itself, capped at websearch.RESEARCH_TIMEOUT. If it times out the pass is simply
         # empty -- falling back to the even slower tool loop would make the user wait minutes.
-        if websearch.gateway_available() and not websearch.serper_available():
+        if websearch.tavily_available() and not websearch.serper_available():
+            if websearch.tavily_left_today() <= 0:
+                return ""
+            budget = min(budget, 3)  # free Tavily plan: ~2 searches + 1 page read per pass
+        if websearch.gateway_available() and not websearch.serper_available() and not websearch.tavily_available():
             try:
                 async with httpx.AsyncClient() as http:
                     fast = await websearch.research(http, system, messages[0]["content"], domains)

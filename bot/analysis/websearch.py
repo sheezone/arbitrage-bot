@@ -162,9 +162,58 @@ async def research(client: httpx.AsyncClient, instructions: str, task: str, doma
     return "\n".join(texts).strip()
 
 
+# Tavily (owner 2026-12-09, free plan ~1000 searches/month): used only where ESPN has no
+# data (KHL, Euroleague, tennis, esports...), with a hard daily cap so the month lasts.
+TAVILY_URL = "https://api.tavily.com/search"
+TAVILY_DAILY_CAP = int(os.environ.get("TAVILY_DAILY_CAP", "30"))
+_tavily_used: dict[str, int] = {}
+
+
+def tavily_available() -> bool:
+    return bool(os.environ.get("TAVILY_API_KEY", "").strip())
+
+
+def tavily_left_today() -> int:
+    from datetime import datetime, timezone
+
+    return TAVILY_DAILY_CAP - _tavily_used.get(datetime.now(timezone.utc).date().isoformat(), 0)
+
+
+def _tavily_take() -> bool:
+    from datetime import datetime, timezone
+
+    day = datetime.now(timezone.utc).date().isoformat()
+    if _tavily_used.get(day, 0) >= TAVILY_DAILY_CAP:
+        return False
+    _tavily_used.clear() if day not in _tavily_used else None
+    _tavily_used[day] = _tavily_used.get(day, 0) + 1
+    return True
+
+
+async def _tavily_search(client: httpx.AsyncClient, query: str, domains: list[str] | None) -> str:
+    body: dict = {"query": query, "max_results": 6, "search_depth": "basic", "include_answer": True}
+    if domains:
+        body["include_domains"] = domains[:10]
+    try:
+        r = await client.post(TAVILY_URL, json=body, timeout=30,
+                              headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY'].strip()}"})
+        r.raise_for_status()
+        d = r.json()
+    except (httpx.HTTPError, ValueError, KeyError):
+        return ""
+    out = [f"Краткий ответ: {d['answer']}"] if d.get("answer") else []
+    for it in (d.get("results") or [])[:6]:
+        out.append(f"- {it.get('title', '')}\n  {it.get('url', '')}\n  {(it.get('content') or '')[:600]}")
+    return "\n".join(out)
+
+
 async def search(client: httpx.AsyncClient, query: str, domains: list[str] | None = None) -> str:
     if serper_available():
         return await _serper_search(client, query, domains) or "Ничего не найдено."
+    if tavily_available():
+        if not _tavily_take():
+            return "Лимит поиска на сегодня исчерпан."
+        return await _tavily_search(client, query, domains) or "Ничего не найдено."
     found = await _gateway_search(client, query, domains)
     if found:
         return found
