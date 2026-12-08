@@ -2769,21 +2769,14 @@ an_news: "News (injuries, form, suspensions)",
   // Live animation over the MAX cards (owner 2026-12-08, same vibe as the «Статистика»
   // tile): «Готовые прогнозы» draws a rising chart, «ИИ-Прогнозы» fires a neural net.
   function proArtFx(art) {
-    if (art === "picks") {
-      const pts = [[0, 70], [40, 62], [80, 66], [120, 48], [160, 54], [200, 34], [240, 40], [280, 16]];
-      const line = pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
-      const dots = pts.map((p, i) => `<circle class="fx-pt" cx="${p[0]}" cy="${p[1]}" r="3.2" style="animation-delay:${0.25 + i * 0.22}s"/>`).join("");
-      return `<svg class="fx fx-picks" viewBox="-6 -6 292 92" aria-hidden="true">
-        <defs><linearGradient id="fxPkArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5ce1" stop-opacity=".45"/><stop offset="1" stop-color="#ff5ce1" stop-opacity="0"/></linearGradient></defs>
-        <path class="fx-area" d="${line} L280 86 L0 86 Z" fill="url(#fxPkArea)"/>
-        <path class="fx-line" d="${line}" pathLength="100"/>${dots}</svg>`;
-    }
+    if (art === "picks") return statsChart();
     if (art === "ai") {
       const n = [[20, 50], [70, 18], [70, 82], [125, 40], [125, 70], [175, 12], [180, 55], [230, 30], [235, 78], [280, 50]];
       const e = [[0, 1], [0, 2], [1, 3], [2, 4], [1, 5], [3, 5], [3, 6], [4, 6], [4, 8], [5, 7], [6, 7], [6, 8], [7, 9], [8, 9], [2, 3]];
       const edges = e.map(([a, b], i) => `<line class="fx-edge" x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}" pathLength="100" style="animation-delay:${(i * 0.27) % 3}s"/>`).join("");
       const nodes = n.map((p, i) => `<circle class="fx-node" cx="${p[0]}" cy="${p[1]}" r="${i === 9 ? 5 : 3.5}" style="animation-delay:${(i * 0.31) % 3}s"/>`).join("");
-      return `<svg class="fx fx-ai" viewBox="0 0 300 96" aria-hidden="true">${edges}${nodes}</svg>`;
+      const base = e.map(([a, b]) => `<line class="fx-base" x1="${n[a][0]}" y1="${n[a][1]}" x2="${n[b][0]}" y2="${n[b][1]}"/>`).join("");
+      return `<svg class="fx fx-ai" viewBox="-10 -10 320 116" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="sc-grid"><line x1="0" y1="24" x2="300" y2="24"/><line x1="0" y1="48" x2="300" y2="48"/><line x1="0" y1="72" x2="300" y2="72"/></g>${base}${edges}${nodes}</svg>`;
     }
     return "";
   }
