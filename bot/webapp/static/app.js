@@ -2709,13 +2709,15 @@ an_news: "News (injuries, form, suspensions)",
     const ov = document.createElement("div");
     ov.className = "onb";
     ov.innerHTML = `<div class="onb-card"><div class="onb-emoji">🎧</div><div class="onb-t">Поддержка</div>
-      <button type="button" class="pro-buy onb-btn" data-a="mgr">💬 Связаться с менеджером</button>
+      <button type="button" class="pro-buy onb-btn" data-a="faq">❓ Частые вопросы</button>
+      <button type="button" class="btn-ghost wide" data-a="mgr" style="margin-top:10px">💬 Связаться с менеджером</button>
       <button type="button" class="btn-ghost wide" data-a="tour" style="margin-top:10px">🎓 Пройти обучение заново</button>
       <button type="button" class="btn-ghost wide" data-a="x" style="margin-top:10px">Закрыть</button></div>`;
     ov.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]");
       if (!a && e.target !== ov) return;
       ov.remove();
+      if (a && a.dataset.a === "faq") switchTab("help");
       if (a && a.dataset.a === "mgr") contactManager();
       if (a && a.dataset.a === "tour") { switchTab("home"); setTimeout(() => startTour(true), 900); }
     });
@@ -3762,9 +3764,29 @@ an_news: "News (injuries, form, suspensions)",
     content.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", () => go(el.dataset.go)));
   }
 
+  // Top-5 questions (owner 2026-12-09: «в помощи сделай топ 5 вопросов и пояснения»).
+  const FAQ = [
+    ["🧠", "Как получить разбор матча?",
+      "Откройте <b>«ИИ-Прогнозы»</b> и выберите матч из списка — или нажмите <b>«Узнать шансы на матч»</b> и впишите две команды (можно загрузить скриншот из букмекера). ИИ соберёт форму команд, личные встречи, новости и коэффициенты и примерно за минуту выдаст итог: кто победит, какую ставку взять и насколько он уверен."],
+    ["🎟", "Сколько разборов можно сделать?",
+      "Разборы доступны с MAX. В <b>пробном MAX — 5 разборов в день</b>, в <b>купленном MAX — 10 в день</b>. Лимит обновляется в 00:00 по Москве. Повторно открыть матч, разобранный сегодня, — бесплатно. Если ИИ советует «лучше пропустить», разбор из лимита не списывается."],
+    ["💎", "Как купить MAX?",
+      "Нажмите <b>«MAX»</b> в нижнем меню, выберите тариф и способ оплаты: Telegram Stars, карта или СБП. <b>Первая неделя — 149 ₽.</b> Доступ включается сразу после оплаты, а за 24 часа до окончания бот напомнит о продлении."],
+    ["🎁", "Как получить бонусные разборы и дни?",
+      "Выиграли по прогнозу? На главной нажмите <b>«📸 Поделиться выигрышем»</b> и загрузите скриншот купона — после проверки начислим <b>+3 разбора</b>. Пригласите друга по своей ссылке — получите <b>+3 дня MAX</b>, как только он запустит бота."],
+    ["📊", "Как читать прогноз?",
+      "<b>Итог ИИ</b> — вероятность победы каждой стороны. <b>Ставка ИИ</b> — исход и коэффициент, которые ИИ считает самыми выгодными. <b>Уверенность</b> — от «очень низкой» до «очень высокой»: чем выше, тем сильнее данные подтверждают ставку. Блок <b>«Почему эта ставка»</b> объясняет логику. Это аналитика, а не гарантия выигрыша — ставьте разумные суммы. 18+"],
+  ];
+
   function renderHelp() {
     const block = (h, t) => `<div class="an-block"><div class="an-h">${tr(h)}</div><div>${tr(t)}</div></div>`;
+    const faq = FAQ.map(([ic, q, a], i) => `<details class="faq-item"${i === 0 ? " open" : ""}>
+        <summary><span class="faq-n">${i + 1}</span><span class="faq-q">${ic} ${q}</span></summary>
+        <div class="faq-a">${a}</div></details>`).join("");
     content.innerHTML = `
+      <h3 class="sec-h">❓ Частые вопросы</h3>
+      <div class="faq">${faq}</div>
+      <p class="faq-more">Не нашли ответ? Напишите менеджеру — кнопка внизу.</p>
       ${block("h_ai", "h_ai_t")}${block("h_st", "h_st_t")}${block("h_ex", "h_ex_t")}${block("h_lim", "h_lim_t")}
       <div class="an-block"><div class="an-h">${tr("h_lang")}</div><div class="lang-row">
         <button class="pro-chip lang-set" data-lang="ru">🇷🇺 Русский</button><button class="pro-chip lang-set" data-lang="en">🇬🇧 English</button><button class="pro-chip lang-set" data-lang="tg">🇹🇯 Тоҷикӣ</button></div></div>
