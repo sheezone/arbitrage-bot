@@ -883,3 +883,31 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 0 #1c0d38, 0 8px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(178, 107, 255, 0.12) !important;
 }
 .ai-match-top { border-color: rgba(220, 170, 255, 0.7) !important; background: radial-gradient(circle at 95% 0%, #b26bff4d, transparent 55%), linear-gradient(160deg, rgba(60, 30, 110, 0.5), #0e0820) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 0 #2a1450, 0 8px 16px rgba(0, 0, 0, 0.45), 0 0 20px rgba(178, 107, 255, 0.3) !important; }
+
+/* top bar in the MAX-cards glow style (owner 2026-12-08) */
+.topbar {
+  position: relative; overflow: visible;
+  background: radial-gradient(circle at 12% 0%, #b26bff40, transparent 45%), radial-gradient(circle at 90% 100%, #1d4dff26, transparent 55%), #0b0716 !important;
+  box-shadow: inset 0 -1px 0 rgba(200, 150, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 22px rgba(178, 107, 255, 0.18);
+}
+.topbar-line { height: 2px; box-shadow: 0 0 10px #b26bff, 0 0 2px #e3b5ff; }
+.brand-text b {
+  font-size: 15px; font-weight: 900;
+  background: linear-gradient(90deg, #ffffff, #e3b5ff 55%, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 8px rgba(178, 107, 255, 0.55));
+}
+.brand-text small { color: #7dffb0; opacity: 0.9; text-shadow: 0 0 6px rgba(125, 255, 176, 0.45); }
+#lang-btn {
+  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 0%, #b26bff33, transparent 70%), #0e0820; border: 1px solid rgba(199, 125, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 0 #2a1450, 0 0 10px rgba(178, 107, 255, 0.2);
+}
+#lang-btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 0 #2a1450; }
+.user-chip {
+  padding: 3px 12px 3px 6px; border-radius: 999px;
+  background: radial-gradient(circle at 20% 50%, #b26bff33, transparent 60%), #0e0820; border: 1px solid rgba(199, 125, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 0 #2a1450, 0 0 12px rgba(178, 107, 255, 0.2);
+}
+.user-chip:empty { display: none; }
+.user-chip .uc-text b { color: #fff; text-shadow: 0 0 8px rgba(199, 125, 255, 0.6); }
+.user-chip .uc-text small { color: #cdb8ee; }
