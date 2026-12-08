@@ -791,3 +791,16 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 @keyframes scBar { 0% { transform: scaleY(0.2); } 40%, 85% { transform: scaleY(1); } 100% { transform: scaleY(0.2); } }
 @media (prefers-reduced-motion: reduce) { .stats-chart * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
 .tiles-grid .tile.art-t-stats { height: 124px; }
+
+/* live FX over the MAX cards (owner 2026-12-08) */
+.pro-art .fx { position: absolute; right: 8px; top: 12px; width: 58%; height: 70%; overflow: visible; pointer-events: none; z-index: 1; }
+.pro-art .pro-chips { position: relative; z-index: 2; }
+.fx-picks .fx-line { fill: none; stroke: #ffd1f7; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px #ff5ce1); stroke-dasharray: 100; stroke-dashoffset: 100; animation: scDraw 4.5s ease-in-out infinite; }
+.fx-picks .fx-area { opacity: 0; animation: scArea 4.5s ease-in-out infinite; }
+.fx-picks .fx-pt { fill: #fff; filter: drop-shadow(0 0 5px #ff5ce1); opacity: 0; animation: fxPt 4.5s ease-in-out infinite; }
+@keyframes fxPt { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.fx-ai .fx-edge { stroke: #ff9cf0; stroke-width: 1.4; stroke-dasharray: 18 82; stroke-dashoffset: 100; opacity: .9; filter: drop-shadow(0 0 4px #ff5ce1); animation: fxSignal 3s linear infinite; }
+.fx-ai .fx-node { fill: #ffe0fb; filter: drop-shadow(0 0 6px #ff5ce1); transform-box: fill-box; transform-origin: center; animation: fxNode 3s ease-in-out infinite; }
+@keyframes fxSignal { 0% { stroke-dashoffset: 100; opacity: 0; } 10% { opacity: .95; } 70% { opacity: .95; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fxNode { 0%, 100% { transform: scale(.7); opacity: .55; } 50% { transform: scale(1.35); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pro-art .fx * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
