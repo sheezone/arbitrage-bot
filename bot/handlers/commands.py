@@ -1449,7 +1449,7 @@ def register_handlers(
             repo.set_user_win_status(win["id"], "approved")
             repo.add_bonus_analyses(win["chat_id"], 3)
             await _post_win_to_channel(bot, win)
-            note ="✅ Ваш выигрыш одобрен и попал в витрину «Выигрыши». Начислено <b>+3 разбора</b> — спасибо!"
+            note = "✅ Ваш выигрыш одобрен и попал в витрину «Выигрыши» и в наш канал (анонимно). Начислено <b>+3 разбора</b> — спасибо!"
             verdict = "✅ Одобрено, +3 разбора начислено"
         else:
             repo.set_user_win_status(win["id"], "rejected")
