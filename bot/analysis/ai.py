@@ -670,13 +670,15 @@ class Analyzer:
         domains = tool.get("allowed_domains")
         budget = int(tool.get("max_uses", 6)) + 3  # searches + page reads
         from bot.analysis import websearch
+        if websearch.serper_available():
+            budget = min(budget, 7)  # each Serper query is paid -- ~5 searches + a couple of page reads per pass
         from bot.analysis.token_budget import record as _record_token_usage
 
         # Fast path (owner 2026-10-26, "как ускорить аналитику"): ONE call to the
         # gateway's search model, which runs several web searches and writes the summary
         # itself, capped at websearch.RESEARCH_TIMEOUT. If it times out the pass is simply
         # empty -- falling back to the even slower tool loop would make the user wait minutes.
-        if websearch.gateway_available():
+        if websearch.gateway_available() and not websearch.serper_available():
             try:
                 async with httpx.AsyncClient() as http:
                     fast = await websearch.research(http, system, messages[0]["content"], domains)

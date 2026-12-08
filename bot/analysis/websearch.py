@@ -29,7 +29,7 @@ PAGE_CHARS = 7000
 TOOLS = [
     {
         "name": "web_search",
-        "description": "Поиск в интернете (DuckDuckGo). Возвращает до 8 результатов: заголовок, ссылка, "
+        "description": "Поиск в интернете (Google). Возвращает до 8 результатов: заголовок, ссылка, "
                        "фрагмент. Пиши конкретные запросы, можно на английском и русском.",
         "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
     },
@@ -60,6 +60,42 @@ def _allowed(url: str, domains: list[str] | None) -> bool:
     return any(host == d or host.endswith("." + d) for d in domains)
 
 
+# Serper (Google results via API, owner 2026-12-09): the gateway's search models stopped
+# searching after the relay key change (they answer "нет доступа к интернету"). When
+# SERPER_API_KEY is set it is THE search provider and the gateway fast path is skipped.
+SERPER_URL = "https://google.serper.dev/search"
+
+
+def serper_available() -> bool:
+    return bool(os.environ.get("SERPER_API_KEY", "").strip())
+
+
+async def _serper_search(client: httpx.AsyncClient, query: str, domains: list[str] | None) -> str:
+    q = query
+    if domains:
+        q += " (" + " OR ".join(f"site:{d}" for d in domains[:5]) + ")"
+    try:
+        r = await client.post(SERPER_URL, headers={"X-API-KEY": os.environ["SERPER_API_KEY"].strip()},
+                              json={"q": q, "num": MAX_RESULTS}, timeout=20)
+        r.raise_for_status()
+        d = r.json()
+    except (httpx.HTTPError, ValueError, KeyError):
+        return ""
+    out = []
+    ab = d.get("answerBox") or {}
+    if ab.get("answer") or ab.get("snippet"):
+        out.append(f"Быстрый ответ: {ab.get('answer') or ab.get('snippet')}")
+    sp = d.get("sportsResults") or {}
+    if sp:
+        out.append("Спорт-виджет Google: " + str(sp)[:1500])
+    for it in (d.get("organic") or [])[:MAX_RESULTS]:
+        url = it.get("link", "")
+        if not _allowed(url, domains):
+            continue
+        out.append(f"- {it.get('title', '')}\n  {url}\n  {it.get('date', '')} {it.get('snippet', '')}".rstrip())
+    return "\n".join(out)
+
+
 SEARCH_MODEL = os.environ.get("WEBSEARCH_MODEL", "gpt-5.6-luna")
 # the gateway search is slow (70-140 s, 2026-10-26): cap each pass so an analysis never hangs
 RESEARCH_TIMEOUT = 90
@@ -87,6 +123,8 @@ async def _gateway_search(client: httpx.AsyncClient, query: str, domains: list[s
         data = r.json()
     except (httpx.HTTPError, ValueError):
         return ""
+    if not any(o.get("type") == "web_search_call" for o in data.get("output", [])):
+        return ""  # the model answered from memory ("нет доступа к интернету") -- not a search result
     texts = [c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
              for c in o.get("content", []) if c.get("text")]
     return "\n".join(texts).strip()
@@ -117,12 +155,16 @@ async def research(client: httpx.AsyncClient, instructions: str, task: str, doma
         data = r.json()
     except (httpx.HTTPError, ValueError):
         return ""
+    if not any(o.get("type") == "web_search_call" for o in data.get("output", [])):
+        return ""  # no real search happened (relay key without web search, 2026-12)
     texts = [c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
              for c in o.get("content", []) if c.get("text")]
     return "\n".join(texts).strip()
 
 
 async def search(client: httpx.AsyncClient, query: str, domains: list[str] | None = None) -> str:
+    if serper_available():
+        return await _serper_search(client, query, domains) or "Ничего не найдено."
     found = await _gateway_search(client, query, domains)
     if found:
         return found
