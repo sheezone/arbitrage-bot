@@ -175,6 +175,7 @@ async def main() -> None:
             required_channel_username=config.required_channel_username,
             prodamus_form_url=config.prodamus_form_url,
             prodamus_npd_income_type=config.prodamus_npd_income_type,
+            wins_channel_id=config.news_chat_id or config.showcase_chat_id,
         )
     )
 

@@ -1141,6 +1141,7 @@ def register_handlers(
     required_channel_username: str = "",
     prodamus_form_url: str = "",
     prodamus_npd_income_type: str = "",
+    wins_channel_id: int | None = None,
 ) -> Router:
     # СБП via Prodamus needs a payform URL AND a public webhook target (WEBAPP_URL).
     sbp_enabled = bool(prodamus_form_url and webapp_url)
@@ -1393,6 +1394,45 @@ def register_handlers(
         text, keyboard = _language_menu_view()
         await message.answer(text, reply_markup=keyboard)
 
+    async def _post_win_to_channel(bot: Bot, win) -> None:
+        """Approved win -> a news post in our channel (owner 2026-12-08: «посмотрите, что
+        люди сделали благодаря боту»). The user consented to showing the win ANONYMOUSLY,
+        so no name and no screenshot (it can show balance / coupon number) -- only the
+        legs, odds and payout the AI read from the coupon."""
+        if not wins_channel_id:
+            return
+        import html as _html
+        import json
+
+        try:
+            c = json.loads(win["data"])
+        except Exception:
+            return
+        legs = c.get("legs") or []
+        lines = ["🔥 <b>Ещё один выигрыш с МАТЧ РАДАР!</b>", ""]
+        try:
+            lines.append(f"Наш пользователь поставил по прогнозам бота и забрал <b>{float(c['payout']):g} ₽</b> "
+                         f"со ставки {float(c['stake']):g} ₽ · общий кэф <b>{float(c['total_odds']):.2f}</b>")
+        except Exception:
+            lines.append("Наш пользователь поставил по прогнозам бота и выиграл!")
+        lines.append("")
+        for leg in legs[:10]:
+            bot_mark = " 🤖" if leg.get("bot_pick") else ""
+            lines.append(f"✅ {_html.escape(str(leg.get('team_a', '')))} — {_html.escape(str(leg.get('team_b', '')))}: "
+                         f"{_html.escape(str(leg.get('bet', '')))} @ {_html.escape(str(leg.get('odds', '')))}{bot_mark}")
+        if c.get("matched"):
+            lines += ["", f"🤖 — исход разобрал ИИ МАТЧ РАДАР ({c['matched']} из {len(legs)})"]
+        lines += ["", "📡 Получайте такие же разборы матчей от ИИ 👇"]
+        kb = None
+        if bot_username:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+                text="📡 Открыть МАТЧ РАДАР", url=f"https://t.me/{bot_username}?start=channel_win")]])
+        try:
+            await bot.send_message(wins_channel_id, "\n".join(lines)[:4000], parse_mode="HTML", reply_markup=kb,
+                                   link_preview_options=LinkPreviewOptions(is_disabled=True))
+        except Exception:
+            logger.exception("Failed to post approved win #%s to channel %s", win["id"], wins_channel_id)
+
     @router.callback_query(F.data.startswith("uwin:"))
     async def on_user_win_review(callback: CallbackQuery, bot: Bot) -> None:
         """Admin approves/rejects a shared winning coupon (owner 2026-10-24). Approval =
@@ -1408,7 +1448,8 @@ def register_handlers(
         if action == "ok":
             repo.set_user_win_status(win["id"], "approved")
             repo.add_bonus_analyses(win["chat_id"], 3)
-            note = "✅ Ваш выигрыш одобрен и попал в витрину «Выигрыши». Начислено <b>+3 разбора</b> — спасибо!"
+            await _post_win_to_channel(bot, win)
+            note ="✅ Ваш выигрыш одобрен и попал в витрину «Выигрыши». Начислено <b>+3 разбора</b> — спасибо!"
             verdict = "✅ Одобрено, +3 разбора начислено"
         else:
             repo.set_user_win_status(win["id"], "rejected")
