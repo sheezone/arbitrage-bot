@@ -276,6 +276,16 @@ def register_api(
             return AI_FREE_PER_DAY, used
         return (AI_PAID_PER_DAY if repo.has_paid(user.chat_id) else AI_TRIAL_PER_DAY), used
 
+    def _quota_out(chat_id: int, limit: int | None, used: set[str]) -> dict:
+        """Bonus analyses (+3 per approved winning coupon) are spent one by one once the
+        daily limit is used up -- so show them as part of today's limit: 0/5 with 3
+        bonus reads 0/8 (owner 2026-12-08), and after spending one it stays x/8."""
+        if limit is None:
+            return {"limit": None, "used": len(used), "bonus": 0}
+        bonus = repo.bonus_analyses(chat_id)
+        spent_today = max(0, len(used) - limit)
+        return {"limit": limit + bonus + spent_today, "used": len(used), "bonus": bonus}
+
     def _log(chat_id: int, action: str) -> None:
         # Admin "активность" screen (owner 2026-10-09): admins themselves are never
         # logged, so their own testing/poking around never pollutes the numbers.
@@ -333,7 +343,7 @@ def register_api(
             "is_admin": billing.is_admin(user, admin_chat_ids),
             "hit_rate": {"wins": wins, "total": total, "min_total": 20},
             "winner_rate": repo.ai_winner_rate(),
-            "ai_quota": {"limit": limit, "used": len(used)},
+            "ai_quota": _quota_out(chat_id, limit, used),
             "picks_count": len([p for p in picks if p["match_id"] in repo.ai_usage_matches(chat_id)]),
             "express_count": len(build_expresses(picks)),
             "vilki_count": len(state.matches),
