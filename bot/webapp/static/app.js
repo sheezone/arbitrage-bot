@@ -1322,9 +1322,12 @@ an_news: "News (injuries, form, suspensions)",
   // football, once API-Football resolves it) -- onerror falls back to hiding a broken
   // image rather than showing the browser's broken-image icon (a CDN url can 404 or
   // change without notice, see team_logos.py's module docstring).
+  const LOGO_INVERT = ["3wlf651761335322"];
   function teamBadge(logoUrl, flag) {
     if (logoUrl) {
-      return `<img class="team-logo" src="${esc(logoUrl)}" alt="" onerror="this.style.display='none'"> `;
+      // a few crests are pale-on-white (NiP from TheSportsDB): invert them for the dark UI
+      const inv = LOGO_INVERT.some((k) => logoUrl.includes(k)) ? " logo-inv" : "";
+      return `<img class="team-logo${inv}" src="${esc(logoUrl)}" alt="" onerror="this.style.display='none'"> `;
     }
     if (flag) {
       return `<span class="team-flag">${flag}</span> `;
