@@ -171,6 +171,10 @@ SYSTEM = """Ты — спортивный аналитик (футбол, хок
   вероятность ниже той, что заложена в коэффициент). Фаворит 55%+ — нормальная ставка, НЕ пропуск
   (владелец 2026-10-15). Нехватка части данных сама по себе — не повод для skip: просто честно
   понизь уверенность. skip_reason — 1 предложение с цифрой; при skip = false — пустая строка.
+- Фаворит букмекеров (самый низкий коэффициент) по нашей статистике угадывает чаще тебя:
+  когда ты шёл против него, он выигрывал 38 раз из 61. Называй победителем другую команду
+  ТОЛЬКО при конкретной веской причине из данных (лидер/вратарь не играет, ротация состава,
+  явная разница в мотивации) и назови её в reasoning. Без такой причины фаворит — фаворит рынка.
 - Пиши по-русски, коротко и по делу."""
 
 # Team form + head-to-head come from a real API for football only (bot/webapp/football_data.py,
@@ -465,6 +469,28 @@ def _normalise(probs: dict) -> dict:
     return {"p1": p1, "x": x, "p2": 100 - p1 - x}
 
 
+MARKET_WEIGHT = 0.7  # AI vs market disagree: market's favourite won 38/61, AI's 22/61 (2026-12-10)
+CLOSE_MATCH_TOP = 40  # 3-way market favourite under 40%: AI hit only 63% -> «равный матч»
+
+
+def _anchor_to_market(result: dict) -> None:
+    """Owner 2026-12-10 «улучши прогнозы»: when the AI's favourite differs from the
+    bookmakers' margin-free favourite, blend toward the market (it was right far more
+    often). A near coin-flip 3-way match is flagged skip («равный матч»)."""
+    mk, pr = result.get("market"), result.get("probabilities")
+    if not mk or not pr:
+        return
+    keys = ("p1", "x", "p2")
+    if max(keys, key=lambda k: pr.get(k, 0)) != max(keys, key=lambda k: mk.get(k, 0)):
+        result["ai_probabilities"] = dict(pr)
+        result["probabilities"] = _normalise(
+            {k: round(MARKET_WEIGHT * mk.get(k, 0) + (1 - MARKET_WEIGHT) * pr.get(k, 0)) for k in keys})
+    if mk.get("x", 0) > 0 and max(mk.values()) < CLOSE_MATCH_TOP and not result.get("skip"):
+        result["skip"] = True
+        result["skip_reason"] = (f"Равный матч: по коэффициентам у фаворита всего {max(mk.values())}% — "
+                                 "надёжно предсказать исход нельзя.")
+
+
 class Analyzer:
     def __init__(self, repo: Repository, api_key: str, *, model: str, api_football_key: str = "",
                  football_data_key: str = "", openscores_api_key: str = "",
@@ -507,6 +533,7 @@ class Analyzer:
             result["sport"] = match.sport
             result["final"] = final
             result["market"] = market_probabilities(match)
+            _anchor_to_market(result)
             if not match.options:
                 result["pick"] = None
                 self._adhoc[match.id] = result

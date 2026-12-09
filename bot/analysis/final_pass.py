@@ -125,3 +125,18 @@ async def run_final_pass(analyzer: Analyzer, repo: Repository) -> None:
                 logger.exception("lessons pass failed")
             last_lessons = now
         await asyncio.sleep(FINAL_CHECK_EVERY)
+
+
+async def run_lessons(analyzer: Analyzer, repo: Repository) -> None:
+    """Weekly «учимся на ошибках» even in on-demand mode (owner 2026-12-10): one cheap
+    model call a week; the final pre-kickoff pass stays off (token cost)."""
+    while True:
+        last = repo.get_ai_note("lessons_at")
+        due = not last or datetime.now(timezone.utc) - datetime.fromisoformat(last) >= LESSONS_EVERY
+        if due:
+            try:
+                await _lessons_once(analyzer, repo)
+            except Exception:
+                logger.exception("lessons pass failed")
+            repo.set_ai_note("lessons_at", datetime.now(timezone.utc).isoformat())
+        await asyncio.sleep(6 * 3600)

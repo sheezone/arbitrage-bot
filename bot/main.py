@@ -148,9 +148,9 @@ async def main() -> None:
         from bot.analysis.logos import run_logo_filler
 
         logos_task = asyncio.create_task(run_logo_filler(None if AI_ON_DEMAND_ONLY else analyzer, repo, config.api_football_key))  # noqa: F841 (lives with the process)
-        from bot.analysis.final_pass import run_final_pass
+        from bot.analysis.final_pass import run_final_pass, run_lessons
 
-        final_task = None if AI_ON_DEMAND_ONLY else asyncio.create_task(run_final_pass(analyzer, repo))  # noqa: F841 (lives with the process)
+        final_task = asyncio.create_task(run_lessons(analyzer, repo) if AI_ON_DEMAND_ONLY else run_final_pass(analyzer, repo))  # noqa: F841 (lives with the process)
         from bot.analysis.picks import run_daily_picks
 
         picks_task = asyncio.create_task(run_daily_picks(
