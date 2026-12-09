@@ -81,8 +81,11 @@ async def fill_logos(analyzer, repo: Repository, client: httpx.AsyncClient, api_
     # popular matches first: these are the ones people actually open
     matches.sort(key=lambda m: (m.priority, -len(m.options), m.start_utc))
     todo: dict[str, list[str]] = {}
+    popular: set[str] = set()
     for m in matches:
         for name in (m.team_a, m.team_b):
+            if m.is_popular:
+                popular.add(base_name(name))
             if repo.team_logo(name, m.sport) is None and name not in todo.get(m.sport, []):
                 todo.setdefault(m.sport, []).append(name)
     found, af_left = 0, API_FOOTBALL_PER_RUN if api_football_key else 0
@@ -100,7 +103,12 @@ async def fill_logos(analyzer, repo: Repository, client: httpx.AsyncClient, api_
                     pending.append(name)
             if not pending:
                 continue
-            english = await _translate(analyzer, [base_name(n) for n in pending], sport) if analyzer is not None else {}
+            # AI translation only for popular-match teams (token cost, owner 2026-12-10);
+            # everyone else gets a plain transliteration try
+            ai_names = [base_name(n) for n in pending if base_name(n) in popular]
+            english = await _translate(analyzer, ai_names, sport) if analyzer is not None and ai_names else {}
+            for n in pending:
+                english.setdefault(base_name(n), []).append(_translit(base_name(n)))
             for name in pending:
                 url = ""
                 for variant in english.get(base_name(name), []):
@@ -127,3 +135,9 @@ async def run_logo_filler(analyzer, repo: Repository, api_football_key: str = ""
             except Exception:
                 logger.exception("Team crest lookup failed")
             await asyncio.sleep(RUN_EVERY_S)
+
+
+def _translit(name: str) -> str:
+    from bot.analysis.espn_context import _latin
+
+    return " ".join(w.capitalize() for w in _latin(name).split())
