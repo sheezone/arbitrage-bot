@@ -170,6 +170,7 @@ async def push_new_expresses(repo: Repository, bot, webapp_url: str, admin_chat_
 
 
 MORNING_HOUR, EVENING_HOUR = 10, 21
+GOOD_DAY_RATE = 0.6
 
 
 async def _broadcast(repo: Repository, bot, webapp_url: str, text_for) -> int:
@@ -222,8 +223,9 @@ async def daily_pushes(repo: Repository, bot, webapp_url: str, admin_chat_ids: f
         start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
         rows = repo.day_results((start - timedelta(hours=6)).isoformat(), now.isoformat())
         repo.mark_alert_sent(f"push_pm_{day}")
-        if len(rows) >= 2:
-            wins = sum(r["stat_hit"] == "win" for r in rows)
+        wins = sum(r["stat_hit"] == "win" for r in rows)
+        # only good days (owner 2026-12-10): «3 из 9 зашли» every evening drives people away
+        if len(rows) >= 2 and wins / len(rows) >= GOOD_DAY_RATE:
             lines = [f"📊 <b>Итог дня: {wins} из {len(rows)} прогнозов ИИ зашли</b>", ""]
             for r in rows[:8]:
                 mark = "✅" if r["stat_hit"] == "win" else "❌"
