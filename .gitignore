@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 .claude/
 data/wins/
+data/logo_png/

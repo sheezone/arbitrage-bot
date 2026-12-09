@@ -1439,6 +1439,20 @@ def register_api(
                       "actions": r["actions"].split(",") if r["actions"] else []} for r in recent],
         }
 
+    @app.get("/api/logo")
+    async def get_logo(u: str):
+        """Team crest as a transparent PNG (owner 2026-12-10: white-square crests like NiP
+        were invisible on the dark UI). The solid background around the crest -- flood
+        fill from the corners -- becomes transparent. Cached on disk forever."""
+        from fastapi.responses import FileResponse
+
+        from bot.webapp.logo_png import transparent_logo
+
+        path = await transparent_logo(u)
+        if path is None:
+            raise HTTPException(status_code=404)
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+
     _ava_cache: dict[int, tuple[float, bytes | None]] = {}
 
     @app.get("/api/ava/{cid}")
