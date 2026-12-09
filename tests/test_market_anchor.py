@@ -19,3 +19,23 @@ def test_two_way_never_close_skip():
     r = {"probabilities": {"p1": 52, "x": 0, "p2": 48}, "market": {"p1": 51, "x": 0, "p2": 49}}
     _anchor_to_market(r)
     assert not r.get("skip")
+
+
+def test_football_unsure_favourite_gets_double_chance():
+    import json
+
+    from bot.analysis.results import winner_result
+
+    r = {"sport": "football", "probabilities": {"p1": 48, "x": 28, "p2": 24}, "market": {"p1": 47, "x": 28, "p2": 25}}
+    _anchor_to_market(r)
+    assert r["double_chance"] == "1X"
+    assert winner_result(json.dumps(r), "1:1") == "win"
+    assert winner_result(json.dumps(r), "0:1") == "lose"
+
+
+def test_hockey_level_final_is_unknown():
+    import json
+
+    from bot.analysis.results import winner_result
+
+    assert winner_result(json.dumps({"sport": "hockey", "probabilities": {"p1": 60, "x": 0, "p2": 40}}), "2:2") is None

@@ -162,6 +162,15 @@ def winner_result(payload: str, score: str) -> str | None:
         return None
     a, b = int(m.group(1)), int(m.group(2))
     actual = "1" if a > b else "2" if b > a else "X"
+    try:
+        data = json.loads(payload)
+    except ValueError:
+        data = {}
+    if data.get("sport") == "hockey" and actual == "X":
+        return None  # final incl. OT is still level: the shootout wasn't parsed -- unknown, not a miss
+    dc = data.get("double_chance")
+    if dc in ("1X", "X2"):  # «победа или ничья» verdict (owner 2026-12-10)
+        return "win" if actual in dc else "lose"
     return "win" if actual == pred else "lose"
 
 

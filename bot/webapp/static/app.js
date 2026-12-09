@@ -3442,7 +3442,9 @@ an_news: "News (injuries, form, suspensions)",
     const top = outcomes[0];
     const head = top.kind === "draw"
       ? tr("vd_draw", { p: top.v })
-      : tr("vd_win", { t: esc(top.name), p: top.v });
+      : a.double_chance
+        ? `Победа или ничья: <b>${esc(top.name)}</b> — <b>${top.v + (p.x || 0)}%</b>`
+        : tr("vd_win", { t: esc(top.name), p: top.v });
     const others = outcomes.slice(1).map((o) =>
       o.kind === "draw" ? tr("vd_other_draw", { p: o.v }) : tr("vd_other", { t: esc(o.name), p: o.v })).join("<br>");
     const sure = (CONF_LEVEL[a.confidence] || 0) >= 3;

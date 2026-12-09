@@ -470,6 +470,7 @@ def _normalise(probs: dict) -> dict:
 
 
 MARKET_WEIGHT = 0.7  # AI vs market disagree: market's favourite won 38/61, AI's 22/61 (2026-12-10)
+DOUBLE_CHANCE_BELOW = 55
 CLOSE_MATCH_TOP = 40  # 3-way market favourite under 40%: AI hit only 63% -> «равный матч»
 
 
@@ -485,6 +486,12 @@ def _anchor_to_market(result: dict) -> None:
         result["ai_probabilities"] = dict(pr)
         result["probabilities"] = _normalise(
             {k: round(MARKET_WEIGHT * mk.get(k, 0) + (1 - MARKET_WEIGHT) * pr.get(k, 0)) for k in keys})
+    # Football, unsure favourite (<55%): the verdict is «победа или ничья» -- a draw no
+    # longer counts as a miss (backtest on 291 matches: 60% -> 71%, owner 2026-12-10).
+    p = result["probabilities"]
+    fav = max(keys, key=lambda k: p.get(k, 0))
+    if result.get("sport") == "football" and fav != "x" and p.get("x", 0) > 0 and p[fav] < DOUBLE_CHANCE_BELOW:
+        result["double_chance"] = "1X" if fav == "p1" else "X2"
     if mk.get("x", 0) > 0 and max(mk.values()) < CLOSE_MATCH_TOP and not result.get("skip"):
         result["skip"] = True
         result["skip_reason"] = (f"Равный матч: по коэффициентам у фаворита всего {max(mk.values())}% — "
