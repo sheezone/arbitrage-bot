@@ -7,6 +7,8 @@ one is rejected outright rather than falling back to some anonymous/demo mode.""
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -73,6 +75,10 @@ NEWS_CACHE_TTL_SECONDS = 600
 # it on the same 10-minute cadence as headlines (up to 144x/day) would blow through the
 # quota fast. An hour is plenty fresh for "what's kicking off in the next 24h".
 FIXTURES_CACHE_TTL_SECONDS = 3600
+
+
+def _ava_sig(cid: int) -> str:
+    return hmac.new(_bot_token().encode(), f"ava:{cid}".encode(), hashlib.sha256).hexdigest()[:24]
 
 
 def _bot_token() -> str:
@@ -1429,9 +1435,36 @@ def register_api(
             "active_users": summary["active_users"],
             "total_actions": summary["total_actions"],
             "actions": [{**a, "label": ACTION_LABELS.get(a["action"], a["action"])} for a in summary["actions"]],
-            "users": [{"chat_id": r["chat_id"], "name": names.get(r["chat_id"], ""), "count": r["n"], "last_at": r["last_at"],
+            "users": [{"chat_id": r["chat_id"], "ava": f"/api/ava/{r['chat_id']}?s={_ava_sig(r['chat_id'])}", "name": names.get(r["chat_id"], ""), "count": r["n"], "last_at": r["last_at"],
                       "actions": r["actions"].split(",") if r["actions"] else []} for r in recent],
         }
+
+    _ava_cache: dict[int, tuple[float, bytes | None]] = {}
+
+    @app.get("/api/ava/{cid}")
+    async def get_avatar(cid: int, s: str = ""):
+        """User avatar for admin lists (owner 2026-12-10). <img> can't send our auth
+        header, so the URL carries an HMAC of the chat_id made by an admin endpoint;
+        the bot token never reaches the client."""
+        from fastapi.responses import Response
+
+        if bot is None or not hmac.compare_digest(s, _ava_sig(cid)):
+            raise HTTPException(status_code=404)
+        hit = _ava_cache.get(cid)
+        if hit is None or time.time() - hit[0] > 6 * 3600:
+            data = None
+            try:
+                photos = await bot.get_user_profile_photos(cid, limit=1)
+                if photos.photos:
+                    f = await bot.get_file(photos.photos[0][0].file_id)  # smallest size
+                    buf = await bot.download_file(f.file_path)
+                    data = buf.read() if buf else None
+            except Exception:
+                data = None
+            hit = _ava_cache[cid] = (time.time(), data)
+        if not hit[1]:
+            raise HTTPException(status_code=404)
+        return Response(hit[1], media_type="image/jpeg", headers={"Cache-Control": "private, max-age=21600"})
 
     @app.get("/api/admin/subscribers")
     async def get_admin_subscribers(authorization: str | None = Header(default=None)):
@@ -1452,7 +1485,7 @@ def register_api(
             p = pays.get(u.chat_id)
             status = ("paid" if p else "free") if access else "none"
             out.append({
-                "chat_id": u.chat_id, "name": names.get(u.chat_id, ""), "status": status,
+                "chat_id": u.chat_id, "ava": f"/api/ava/{u.chat_id}?s={_ava_sig(u.chat_id)}", "name": names.get(u.chat_id, ""), "status": status,
                 "ever_paid": bool(p), "access_end": billing.access_end(u, now).isoformat(),
                 "joined": u.trial_started_at,
                 "pay_count": p["count"] if p else 0, "paid_rub": round(p["total_rub"]) if p else 0,
@@ -1499,7 +1532,7 @@ def register_api(
             },
             "recent_users": [
                 {
-                    "chat_id": u.chat_id,
+                    "chat_id": u.chat_id, "ava": f"/api/ava/{u.chat_id}?s={_ava_sig(u.chat_id)}",
                     "name": names.get(u.chat_id, ""),
                     "trial_started_at": u.trial_started_at,
                     "has_access": billing.has_access(u, now, admin_chat_ids),

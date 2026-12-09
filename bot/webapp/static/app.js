@@ -2901,7 +2901,9 @@ an_news: "News (injuries, form, suspensions)",
   }
 
   function whoName(u) {
-    return u.name ? `<b>${esc(u.name)}</b> <span class="admin-id">${u.chat_id}</span>` : String(u.chat_id);
+    const letter = esc(((u.name || "?").replace(/^@/, "")[0] || "?").toUpperCase());
+    const ava = u.ava ? `<span class="adm-ava"><i>${letter}</i><img src="${esc(u.ava)}" alt="" onerror="this.remove()"></span>` : "";
+    return ava + (u.name ? `<b>${esc(u.name)}</b> <span class="admin-id">${u.chat_id}</span>` : String(u.chat_id));
   }
 
   // «Вчера ИИ угадал» (owner 2026-10-23): yesterday's real hits -- match, AI bet, score.
