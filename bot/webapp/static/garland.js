@@ -4,9 +4,9 @@
 // controller modes (chase / breathe / twinkle). Decoration only.
 (function () {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const H = 44;
+  const H = 44, PAD_T = 8, PAD_B = 20;  // canvas extends above/below the ticker strip
   const st = document.createElement("style");
-  st.textContent = `#w-garland{position:fixed;top:0;left:0;width:100%;height:${H}px;pointer-events:none;z-index:20}`;
+  st.textContent = `#w-garland{position:fixed;left:0;top:0;pointer-events:none;z-index:18;display:none}`;
   document.head.appendChild(st);
   const COLORS = [[255, 48, 64], [255, 190, 30], [40, 215, 110], [50, 150, 255], [190, 90, 255], [255, 120, 30]];
   const c = document.createElement("canvas");
@@ -16,28 +16,56 @@
 
   function rnd(i) { const s = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); }
 
+  // Wrapped around the home ticker strip (owner 2026-12-11 «обмотай об эту полосу»):
+  // a helix -- front strands cross the strip diagonally, short loops show where the wire
+  // goes round the top and bottom edges; bulbs ride the front strands and hang below.
+  let CW = 0, CH = 0, segs = [], tickerEl = null;
   function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
-    W = innerWidth;
-    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    const spans = Math.max(2, Math.round(W / 170)), sw = W / spans, sag = 6;
-    const y = (x) => 2 + sag * Math.sin(Math.PI * (((x % sw) + sw) % sw) / sw);
-    const dy = (x) => sag * Math.PI / sw * Math.cos(Math.PI * (((x % sw) + sw) % sw) / sw);
-    wireA = []; wireB = [];
-    for (let x = -2; x <= W + 2; x += 1.5) {
-      wireA.push([x, y(x) + Math.sin(x / 2.4) * 0.7]);
-      wireB.push([x, y(x) + 0.9 - Math.sin(x / 2.4) * 0.7]);
+    if (!tickerEl) return;
+    const r = tickerEl.getBoundingClientRect();
+    CW = Math.round(r.width) + 8; CH = Math.round(r.height) + PAD_T + PAD_B;
+    W = CW;
+    c.width = Math.round(CW * dpr); c.height = Math.round(CH * dpr);
+    c.style.width = CW + "px"; c.style.height = CH + "px";
+    const top = PAD_T, bot = PAD_T + r.height, P = 30;
+    segs = []; bulbs = [];
+    let i = 0;
+    for (let x0 = -6; x0 < CW; x0 += P, i++) {
+      const front = [], loopT = [], loopB = [];
+      for (let t = 0; t <= 1.0001; t += 0.04) {  // front strand, slight bow
+        const x = x0 + P * 0.55 * t, y = top - 2 + (bot - top + 4) * t + Math.sin(t * Math.PI) * 1.5;
+        front.push([x, y]);
+      }
+      for (let t = 0; t <= 1.0001; t += 0.1) {  // round the bottom edge, then back up behind
+        loopB.push([x0 + P * 0.55 + P * 0.12 * t, bot + 2 + Math.sin(t * Math.PI) * 2.2]);
+        loopT.push([x0 - P * 0.12 * (1 - t), top - 2 - Math.sin(t * Math.PI) * 2.2]);
+      }
+      segs.push(front, loopB, loopT);
+      const rr = rnd(i);
+      // one bulb on the strand, one hanging off the bottom turn
+      const mid = front[Math.round(front.length * (0.35 + rr * 0.2))];
+      bulbs.push({ x: mid[0], y: mid[1] - 1, i: i * 2, col: COLORS[(i * 2) % COLORS.length], ph: rr * 6.28,
+        ang: -1.1 + rr * 0.5, s: 0.55 + rr * 0.1 });
+      const lb = loopB[5];
+      bulbs.push({ x: lb[0], y: lb[1], i: i * 2 + 1, col: COLORS[(i * 2 + 1) % COLORS.length], ph: rr * 3.1,
+        ang: (rr - 0.5) * 0.5, s: 0.6 + rr * 0.12 });
     }
-    const n = Math.max(18, Math.round(W / 15));
-    bulbs = [];
-    for (let i = 0; i < n; i++) {
-      const r = rnd(i), x = (i + 0.5) * W / n + (r - 0.5) * 3;
-      bulbs.push({
-        x, y: y(x) + 0.5, i, col: COLORS[i % COLORS.length], ph: r * 6.28,
-        ang: Math.atan(dy(x)) * 0.6 + (i % 2 ? 1 : -1) * (0.2 + r * 0.3),
-        s: 0.62 + r * 0.14,
-      });
-    }
+  }
+  function place() {
+    tickerEl = document.getElementById("home-ticker");
+    if (!tickerEl || tickerEl.hidden || !tickerEl.offsetParent) { c.style.display = "none"; return false; }
+    const r = tickerEl.getBoundingClientRect();
+    const head = document.querySelector(".topbar");
+    const hb = head ? head.getBoundingClientRect().bottom : 0;
+    if (r.bottom < hb || r.top > innerHeight) { c.style.display = "none"; return false; }
+    if (Math.round(r.width) + 8 !== CW) layout();
+    c.style.display = "block";
+    c.style.transform = `translate(${r.left - 4}px, ${r.top - PAD_T}px)`;
+    // don't paint over the sticky header when the strip scrolls under it
+    const cut = Math.max(0, hb - (r.top - PAD_T));
+    c.style.clipPath = cut ? `inset(${cut}px 0 0 0)` : "";
+    return true;
   }
 
   function bulbPath(s) {
@@ -107,9 +135,10 @@
     if (document.hidden) { running = false; return; }
     const t = (now - t0) / 1000, mode = Math.floor(t / 9) % 3;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    wire(wireB, "#0f2617", 1.4);
-    wire(wireA, "#2a5a36", 1.2);
+    if (!place()) { requestAnimationFrame(frame); return; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    for (const sg of segs) { wire(sg, "#0f2617", 1.9); wire(sg.map(([x, y]) => [x - 0.4, y - 0.4]), "#2f6a3e", 0.9); }
     for (const b of bulbs) {
       let k;
       if (mode === 0) k = 0.5 + 0.5 * Math.sin(t * 5 - b.i * 0.45);
@@ -122,6 +151,6 @@
   const run = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) run(); });
 
-  const start = () => { document.body.appendChild(c); layout(); addEventListener("resize", layout); run(); };
+  const start = () => { document.body.appendChild(c); addEventListener("resize", () => { CW = 0; }); run(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
