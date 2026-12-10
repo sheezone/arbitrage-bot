@@ -37,8 +37,8 @@ def ask_markup() -> InlineKeyboardMarkup:
 
 
 async def ask_optin(repo: Repository, bot) -> int:
-    if repo.alert_sent(ASK_KEY):
-        return 0
+    if repo.alert_sent(ASK_KEY) or not 12 <= datetime.now(MSK).hour < 21:
+        return 0  # once, and in the daytime -- never a 1 a.m. broadcast
     repo.mark_alert_sent(ASK_KEY)
     sent = 0
     for cid in repo.morning_push_ids(None):
