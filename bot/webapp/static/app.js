@@ -589,6 +589,38 @@ an_news: "News (injuries, form, suspensions)",
   function hapticNotify(type) {
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type);
   }
+  // Vibration patterns (owner 2026-12-11 «больше вибраций интересных»): sequences of
+  // Telegram impacts. Each step is [delayMs, style]; style "ok"/"err"/"sel" are the
+  // notification / selection kinds.
+  const HAPTIC_PATTERNS = {
+    reveal: [[0, "light"], [140, "light"], [110, "medium"], [90, "medium"], [70, "rigid"], [160, "heavy"], [120, "ok"]],
+    heartbeat: [[0, "soft"], [130, "medium"]],
+    cascade: [],
+    pay: [[0, "heavy"], [120, "medium"], [90, "light"], [90, "light"], [140, "ok"]],
+    unlock: [[0, "rigid"], [80, "heavy"]],
+    open: [[0, "soft"]],
+    sel: [[0, "sel"]],
+  };
+  function hapticPattern(name, n) {
+    if (!(tg && tg.HapticFeedback)) return;
+    const steps = name === "cascade" ? Array.from({ length: Math.min(n || 5, 10) }, (_, i) => [i ? 85 : 0, i === (n || 5) - 1 ? "medium" : "soft"]) : HAPTIC_PATTERNS[name];
+    if (!steps) return;
+    let at = 0;
+    for (const [d, s] of steps) {
+      at += d;
+      setTimeout(() => {
+        try {
+          if (s === "ok") tg.HapticFeedback.notificationOccurred("success");
+          else if (s === "err") tg.HapticFeedback.notificationOccurred("error");
+          else if (s === "sel") tg.HapticFeedback.selectionChanged();
+          else tg.HapticFeedback.impactOccurred(s);
+        } catch (e) { /* old client */ }
+      }, at);
+    }
+  }
+  // folds (details) give a soft tap; premium buttons a firm one
+  document.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS" && e.target.open) hapticPattern("open"); }, true);
+  document.addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest(".pro-buy, .lock-banner, .an-locked")) hapticPattern("unlock"); }, true);
 
   // Shaped skeletons that echo the real layout so content doesn't jump when it loads.
   const skVilka = `<div class="sk-vilka">
@@ -2104,7 +2136,7 @@ an_news: "News (injuries, form, suspensions)",
   function onPaid() {
     if (sbpPollTimer) clearInterval(sbpPollTimer);
     sbpPollTimer = null;
-    hapticNotify("success");
+    hapticPattern("pay");
     toast(t("pay_done"));
     if (currentTab === "sub") loadTab("sub");
   }
@@ -2696,7 +2728,7 @@ an_news: "News (injuries, form, suspensions)",
   }
 
   function go(tab) {
-    haptic("light");
+    hapticPattern("sel");
     if (tab === "support") return openSupport();
     if (tab === "vstats") return openStats();
     if (tab === "calc") return openCalc();
@@ -2850,6 +2882,8 @@ an_news: "News (injuries, form, suspensions)",
     bindChannelBonus(h.channel_bonus);
     loadTicker();
     loadShowcase();
+    // a tick per yesterday win, once per app open -- «вчера угадал» you can feel
+    if (h.yesterday && h.yesterday.wins && !window.__winsFelt) { window.__winsFelt = 1; setTimeout(() => hapticPattern("cascade", h.yesterday.wins), 500); }
   }
 
   // «Подпишись на канал — +1 день MAX» (owner 2026-10-31): once per user, membership
@@ -3602,15 +3636,18 @@ an_news: "News (injuries, form, suspensions)",
     };
     tick();
     const stepTimer = setInterval(tick, 25000);  // steps spread over the ~2.5 min an analysis takes
+    const beat = setInterval(() => hapticPattern("heartbeat"), 4000);  // radar «heartbeat» while the AI works
     let data;
     try {
       const mySeq = ++analysisSeq;
       data = await apiUntilReady(url, undefined, () => aiInAnalysis && mySeq === analysisSeq);
+      clearInterval(beat);
       clearInterval(stepTimer);
       clearInterval(clock);
       if (!data || mySeq !== analysisSeq) return;  // the user left the analysis screen while it was running
     } catch (e) {
       clearInterval(stepTimer);
+      clearInterval(beat);
       clearInterval(clock);
       toast(e.message);
       if (e.status === 429 && homeCache && !homeCache.has_access) return switchTab("sub");
@@ -3650,6 +3687,7 @@ an_news: "News (injuries, form, suspensions)",
       <button type="button" class="btn-ghost" id="an-back">${tr("back_list")}</button>`;
     document.getElementById("an-back").addEventListener("click", () => analysisReturnTo());
     content.querySelectorAll(".an-locked").forEach((el) => el.addEventListener("click", () => go("sub")));
+    hapticPattern("reveal");  // drum-roll as the verdict appears
     const fb = document.getElementById("final-btn");
     if (fb) fb.addEventListener("click", () => openFinal(fb));
   }
