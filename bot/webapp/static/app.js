@@ -2992,6 +2992,8 @@ an_news: "News (injuries, form, suspensions)",
     root.id = "tour";
     document.body.appendChild(root);
     const finish = (congrats) => {
+      removeEventListener("scroll", relay, true);
+      removeEventListener("resize", relay);
       try { localStorage.setItem("tour_v1", "1"); localStorage.setItem("onboarded_v1", "1"); } catch (e) { /* ignore */ }
       root.remove();
       if (!congrats) return;
@@ -3008,7 +3010,8 @@ an_news: "News (injuries, form, suspensions)",
       const el = st && document.querySelector(st.sel);
       if (!el) return finish(true);
       el.scrollIntoView({ block: "center" });
-      setTimeout(() => {
+      const place = () => {
+        if (!root.isConnected || steps[i] !== st) return;
         const r = el.getBoundingClientRect(), pad = 8;
         const x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
         const w = Math.min(innerWidth - x, r.width + pad * 2), h = r.height + pad * 2;
@@ -3025,8 +3028,17 @@ an_news: "News (injuries, form, suspensions)",
             <button type="button" class="pro-buy tr-next">${i < steps.length - 1 ? "Далее →" : "Готово"}</button></div></div>`;
         root.querySelector(".tr-next").addEventListener("click", () => { haptic("light"); i++; if (i < steps.length) draw(); else finish(true); });
         root.querySelector(".tr-skip").addEventListener("click", () => finish(false));
-      }, 350);
+      };
+      // follow the element on scroll/resize -- the highlight used to stay put while
+      // the page moved under it (owner 2026-12-11)
+      let raf = 0;
+      onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+      setTimeout(place, 350);
     };
+    let onMove = null;
+    const relay = () => onMove && onMove();
+    addEventListener("scroll", relay, true);
+    addEventListener("resize", relay);
     draw();
   }
 
