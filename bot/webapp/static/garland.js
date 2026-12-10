@@ -1,81 +1,127 @@
-// New-year garland (owner 2026-12-11 «гирлянды», then «реалистичнее»): a twisted wire
-// sagging between hooks, glass bulbs on sockets hanging along the wire, each with its
-// own glow that flickers/chases like a real string. Decoration only.
+// New-year garland (owner 2026-12-11: «гирлянды» → «реалистичнее» → «кучнее» →
+// «реалистичнее и качества прибавить»). Canvas at full devicePixelRatio: twisted wire,
+// glass C7-style bulbs with highlights, a hot filament core and bloom; the string runs
+// controller modes (chase / breathe / twinkle). Decoration only.
 (function () {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const H = 44;
   const st = document.createElement("style");
-  st.textContent = "#w-garland{position:fixed;top:0;left:0;right:0;height:36px;pointer-events:none;z-index:20}" +
-    "#w-garland svg{width:100%;height:100%;overflow:visible;display:block}";
+  st.textContent = `#w-garland{position:fixed;top:0;left:0;width:100%;height:${H}px;pointer-events:none;z-index:20}`;
   document.head.appendChild(st);
-  const COLORS = [[255, 60, 70], [255, 196, 40], [60, 220, 120], [70, 170, 255], [200, 110, 255]];
-  const host = document.createElement("div");
-  host.id = "w-garland";
-  let bulbs = [];
+  const COLORS = [[255, 48, 64], [255, 190, 30], [40, 215, 110], [50, 150, 255], [190, 90, 255], [255, 120, 30]];
+  const c = document.createElement("canvas");
+  c.id = "w-garland";
+  const ctx = c.getContext("2d");
+  let W = 0, dpr = 1, bulbs = [], wireA = [], wireB = [];
 
-  function draw() {
-    const W = innerWidth, spans = Math.max(2, Math.round(W / 180)), sag = 7;
-    const sw = W / spans;
-    const y = (x) => 1 + sag * Math.sin(Math.PI * ((x % sw) / sw));
-    const dy = (x) => sag * Math.PI / sw * Math.cos(Math.PI * ((x % sw) / sw));
-    let a = "M0 1", b = "M0 2";
-    for (let x = 0; x <= W; x += 4) {
-      a += ` L${x} ${(y(x) + Math.sin(x / 3) * 0.6).toFixed(2)}`;
-      b += ` L${x} ${(y(x) + 0.8 - Math.sin(x / 3) * 0.6).toFixed(2)}`;
+  function rnd(i) { const s = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); }
+
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = innerWidth;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const spans = Math.max(2, Math.round(W / 170)), sw = W / spans, sag = 6;
+    const y = (x) => 2 + sag * Math.sin(Math.PI * (((x % sw) + sw) % sw) / sw);
+    const dy = (x) => sag * Math.PI / sw * Math.cos(Math.PI * (((x % sw) + sw) % sw) / sw);
+    wireA = []; wireB = [];
+    for (let x = -2; x <= W + 2; x += 1.5) {
+      wireA.push([x, y(x) + Math.sin(x / 2.4) * 0.7]);
+      wireB.push([x, y(x) + 0.9 - Math.sin(x / 2.4) * 0.7]);
     }
-    const n = Math.max(16, Math.round(W / 15));
-    let defs = "", g = "";
-    COLORS.forEach((c, i) => {
-      const [r, gg, bb] = c;
-      defs += `<radialGradient id="gb${i}" cx="38%" cy="35%" r="70%">
-        <stop offset="0" stop-color="rgb(255,255,255)" stop-opacity=".95"/>
-        <stop offset=".18" stop-color="rgb(${Math.min(255, r + 80)},${Math.min(255, gg + 80)},${Math.min(255, bb + 80)})"/>
-        <stop offset=".6" stop-color="rgb(${r},${gg},${bb})"/>
-        <stop offset="1" stop-color="rgb(${r >> 1},${gg >> 1},${bb >> 1})"/></radialGradient>
-        <radialGradient id="gh${i}"><stop offset="0" stop-color="rgb(${r},${gg},${bb})" stop-opacity=".75"/>
-        <stop offset="1" stop-color="rgb(${r},${gg},${bb})" stop-opacity="0"/></radialGradient>`;
-    });
-    defs += `<filter id="gblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter><filter id="gblur2"><feGaussianBlur stdDeviation="1"/></filter>`;
-    defs += `<linearGradient id="gsock" x1="0" x2="1"><stop offset="0" stop-color="#1b3a25"/><stop offset=".5" stop-color="#3f6e4c"/><stop offset="1" stop-color="#12261a"/></linearGradient>`;
+    const n = Math.max(18, Math.round(W / 15));
+    bulbs = [];
     for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) * W / n, yy = y(x), ci = i % COLORS.length;
-      const rnd = Math.sin(i * 12.9898) * 43758.5453 % 1;
-      const ang = (Math.atan(dy(x)) * 180 / Math.PI) * 0.6 + (i % 2 ? 1 : -1) * (12 + Math.abs(rnd) * 14);
-      const sc = (0.78 + Math.abs(rnd) * 0.16).toFixed(2);
-      g += `<g transform="translate(${x.toFixed(1)} ${yy.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${sc})">
-        <circle class="h" cx="0" cy="13" r="15" fill="url(#gh${ci})" filter="url(#gblur)"/>
-        <rect x="-2.6" y="0" width="5.2" height="5.5" rx="1.2" fill="url(#gsock)"/>
-        <path class="g" d="M-3.2 5.2 C-5.4 9 -4.6 15.5 0 19 C4.6 15.5 5.4 9 3.2 5.2 Z" fill="url(#gb${ci})"/>
-        <ellipse class="f" cx="0" cy="12" rx="1.6" ry="3" fill="#fff" opacity=".7" filter="url(#gblur2)"/>
-        <ellipse cx="-1.4" cy="9.3" rx=".8" ry="2.6" fill="#fff" opacity=".6"/><path d="M-3.2 5.2 C-5.4 9 -4.6 15.5 0 19" stroke="#000" stroke-opacity=".25" stroke-width=".6" fill="none" transform="scale(-1 1)"/></g>`;
+      const r = rnd(i), x = (i + 0.5) * W / n + (r - 0.5) * 3;
+      bulbs.push({
+        x, y: y(x) + 0.5, i, col: COLORS[i % COLORS.length], ph: r * 6.28,
+        ang: Math.atan(dy(x)) * 0.6 + (i % 2 ? 1 : -1) * (0.2 + r * 0.3),
+        s: 0.62 + r * 0.14,
+      });
     }
-    host.innerHTML = `<svg viewBox="0 0 ${W} 36" preserveAspectRatio="none"><defs>${defs}</defs>
-      <path d="${a}" stroke="#163020" stroke-width="1.4" fill="none"/>
-      <path d="${b}" stroke="#25472f" stroke-width="1.2" fill="none"/>${g}</svg>`;
-    bulbs = [...host.querySelectorAll("svg > g")].map((el, i) => ({
-      h: el.querySelector(".h"), gl: el.querySelector(".g"), f: el.querySelector(".f"), i, ph: Math.random() * 6.28,
-    }));
   }
 
-  // modes like a real controller: chase wave, slow breathing, sparkle -- switching every ~8 s
-  let t0 = performance.now();
-  function tick(now) {
-    const t = (now - t0) / 1000, mode = Math.floor(t / 8) % 3;
+  function bulbPath(s) {
+    const p = new Path2D();
+    p.moveTo(-2.4 * s, 5 * s);
+    p.bezierCurveTo(-5.6 * s, 8.5 * s, -5.2 * s, 15.5 * s, 0, 19.5 * s);
+    p.bezierCurveTo(5.2 * s, 15.5 * s, 5.6 * s, 8.5 * s, 2.4 * s, 5 * s);
+    p.closePath();
+    return p;
+  }
+
+  function drawBulb(b, k) {
+    const [r, g, bl] = b.col, s = b.s;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.ang);
+    // bloom
+    const halo = ctx.createRadialGradient(0, 13 * s, 0, 0, 13 * s, 20 * s);
+    halo.addColorStop(0, `rgba(${r},${g},${bl},${0.6 * k * k})`);
+    halo.addColorStop(0.45, `rgba(${r},${g},${bl},${0.2 * k * k})`);
+    halo.addColorStop(1, `rgba(${r},${g},${bl},0)`);
+    ctx.fillStyle = halo;
+    ctx.fillRect(-22 * s, -8 * s, 44 * s, 44 * s);
+    // glass body: dim when off, saturated with a white-hot centre when lit
+    const p = bulbPath(s), lit = 0.25 + 0.75 * k;
+    const body = ctx.createRadialGradient(-1 * s, 11 * s, 0.3, 0, 12 * s, 9 * s);
+    body.addColorStop(0, `rgb(${Math.min(255, r + 200 * k) | 0},${Math.min(255, g + 200 * k) | 0},${Math.min(255, bl + 200 * k) | 0})`);
+    body.addColorStop(0.35, `rgb(${r * lit | 0},${g * lit | 0},${bl * lit | 0})`);
+    body.addColorStop(1, `rgb(${r * lit * 0.35 | 0},${g * lit * 0.35 | 0},${bl * lit * 0.35 | 0})`);
+    ctx.fillStyle = body;
+    ctx.fill(p);
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.5;
+    ctx.stroke(p);
+    // filament
+    if (k > 0.2) {
+      ctx.shadowColor = `rgb(${r},${g},${bl})`;
+      ctx.shadowBlur = 6 * k * dpr;
+      ctx.fillStyle = `rgba(255,250,235,${0.85 * k})`;
+      ctx.beginPath(); ctx.ellipse(0, 11.5 * s, 1.1 * s, 2.6 * s, 0, 0, 6.29); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    // specular highlights
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.beginPath(); ctx.ellipse(-2 * s, 9.5 * s, 0.75 * s, 2.6 * s, 0.25, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.beginPath(); ctx.arc(1.8 * s, 15.5 * s, 0.7 * s, 0, 6.29); ctx.fill();
+    // socket with ribs
+    const sock = ctx.createLinearGradient(-3 * s, 0, 3 * s, 0);
+    sock.addColorStop(0, "#0d2214"); sock.addColorStop(0.45, "#3e7a50"); sock.addColorStop(1, "#0a1a10");
+    ctx.fillStyle = sock;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-2.9 * s, -0.5 * s, 5.8 * s, 6 * s, 1.2 * s); else ctx.rect(-2.9 * s, -0.5 * s, 5.8 * s, 6 * s);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.4;
+    for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.moveTo(-2.9 * s, j * 1.4 * s); ctx.lineTo(2.9 * s, j * 1.4 * s); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function wire(pts, col, w) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  }
+
+  const t0 = performance.now();
+  let running = false;
+  function frame(now) {
+    if (document.hidden) { running = false; return; }
+    const t = (now - t0) / 1000, mode = Math.floor(t / 9) % 3;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    wire(wireB, "#0f2617", 1.4);
+    wire(wireA, "#2a5a36", 1.2);
     for (const b of bulbs) {
       let k;
       if (mode === 0) k = 0.5 + 0.5 * Math.sin(t * 5 - b.i * 0.45);
-      else if (mode === 1) k = 0.55 + 0.45 * Math.sin(t * 1.3 + (b.i % 5) * 1.25);
-      else k = Math.random() < 0.06 ? 0.15 : 0.75 + 0.25 * Math.sin(t * 9 + b.ph);
-      k = Math.max(0.12, Math.min(1, k));
-      b.h.setAttribute("opacity", (k * k).toFixed(2));
-      b.gl.setAttribute("opacity", (0.5 + 0.5 * k).toFixed(2));
-      b.f.setAttribute("opacity", (0.9 * k).toFixed(2));
+      else if (mode === 1) k = 0.55 + 0.45 * Math.sin(t * 1.3 + (b.i % 6) * 1.05);
+      else k = Math.sin(t * 7 + b.ph * 3) > 0.93 ? 0.15 : 0.82 + 0.18 * Math.sin(t * 11 + b.ph);
+      drawBulb(b, Math.max(0.1, Math.min(1, k)));
     }
-    requestAnimationFrame(tick);
+    requestAnimationFrame(frame);
   }
-  const start = () => {
-    document.body.appendChild(host); draw();
-    addEventListener("resize", draw);
-    requestAnimationFrame(tick);
-  };
+  const run = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) run(); });
+
+  const start = () => { document.body.appendChild(c); layout(); addEventListener("resize", layout); run(); };
   document.body ? start() : addEventListener("DOMContentLoaded", start);
 })();
