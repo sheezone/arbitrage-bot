@@ -219,13 +219,18 @@ def _research_system(sport: str) -> str:
         "нашлось — так и напиши."
     )
 WEB_SEARCH_TOOL = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
-HLTV_SYSTEM = ("Ты собираешь статистику перед матчем Counter-Strike 2 только с сайта hltv.org. Найди: "
+HLTV_SYSTEM = ("Ты собираешь статистику перед матчем Counter-Strike 2 с сайтов hltv.org и liquipedia.net (составы, замены, сетка и формат турнира). Найди: "
                "место обеих команд в рейтинге HLTV, результаты их последних 5-10 матчей, личные встречи, "
                "маппул и винрейт по картам (какие карты пикают/банят), текущий состав и замены/стендины, "
                "рейтинг ключевых игроков (Rating 3.0) за последние месяцы, формат матча (Bo1/Bo3), симуляцию вето "
                "со страницы матча (какие карты скорее всего сыграют и винрейт команд на них). "
                "Только факты с цифрами, без прогнозов. По-русски, списком, до 15 пунктов. Если на HLTV "
                "ничего не нашлось — так и напиши.")
+LIQUIPEDIA_SYSTEM = ("Ты собираешь статистику перед киберспортивным матчем (Dota 2, Valorant, League of Legends "
+                     "и др.) с сайта liquipedia.net. Найди: формат матча (Bo1/Bo3/Bo5) и стадию турнира, текущие "
+                     "составы и недавние замены/стендины, результаты последних 5-10 матчей каждой команды со счётом, "
+                     "личные встречи, место в группе/сетке, результаты на прошлых турнирах. Только факты с цифрами, "
+                     "без прогнозов. По-русски, списком, до 15 пунктов. Если ничего не нашлось — так и напиши.")
 TENNIS_SYSTEM = ("Ты собираешь статистику перед теннисным матчем с сайта tennisabstract.com. Найди: "
                  "результаты последних 10 матчей каждого игрока со счётом и соперниками, винрейт на этом покрытии "
                  "за сезон, личные встречи, процент выигранных геймов на своей подаче и на приёме, сколько матчей "
@@ -673,14 +678,23 @@ class Analyzer:
             # hltv.org is behind Cloudflare bot protection for direct requests, so it's
             # read through the web search tool restricted to that domain (owner 2026-10-06).
             from bot.analysis import websearch as _ws
-            hltv_pass = self._research(match, HLTV_SYSTEM, {**WEB_SEARCH_TOOL, "max_uses": 6, "allowed_domains": ["hltv.org"]})
+            hltv_pass = self._research(match, HLTV_SYSTEM, {**WEB_SEARCH_TOOL, "max_uses": 6, "allowed_domains": ["hltv.org", "liquipedia.net"]})
             if _ws.tavily_available() and not _ws.serper_available():
                 # free Tavily quota (owner 2026-12-11 «бери данные по кс2 с hltv»): all of it
                 # goes to HLTV -- the general pass found far less for CS2
                 general, hltv = "", await hltv_pass
             else:
                 general, hltv = await asyncio.gather(self._research(match), hltv_pass)
-            research = f"{general}\n\nДанные HLTV:\n{hltv}" if hltv else general
+            research = f"{general}\n\nДанные HLTV / Liquipedia:\n{hltv}" if hltv else general
+        elif match.sport == "esports":
+            # Dota 2 / Valorant / LoL... (owner 2026-12-11): Liquipedia is the reference wiki
+            from bot.analysis import websearch as _ws
+            lq_pass = self._research(match, LIQUIPEDIA_SYSTEM, {**WEB_SEARCH_TOOL, "max_uses": 6, "allowed_domains": ["liquipedia.net"]})
+            if _ws.tavily_available() and not _ws.serper_available():
+                general, lq = "", await lq_pass
+            else:
+                general, lq = await asyncio.gather(self._research(match), lq_pass)
+            research = f"{general}\n\nДанные Liquipedia:\n{lq}" if lq else general
         elif match.sport == "tennis":
             # Tennis (owner 2026-10-15): Elo from Tennis Abstract + a search pass on that site.
             general, ta = await asyncio.gather(self._research(match), self._research(
