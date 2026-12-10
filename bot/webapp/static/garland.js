@@ -23,12 +23,12 @@
   function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (!tickerEl) return;
-    const r = tickerEl.getBoundingClientRect();
+    const r = stripRect();
     CW = Math.round(r.width) + 8; CH = Math.round(r.height) + PAD_T + PAD_B;
     W = CW;
     c.width = Math.round(CW * dpr); c.height = Math.round(CH * dpr);
     c.style.width = CW + "px"; c.style.height = CH + "px";
-    const top = PAD_T, bot = PAD_T + r.height, P = 30;
+    const top = PAD_T, bot = PAD_T + r.height, P = 26;
     segs = []; bulbs = [];
     let i = 0;
     for (let x0 = -6; x0 < CW; x0 += P, i++) {
@@ -52,13 +52,15 @@
         ang: (rr - 0.5) * 0.5, s: 0.6 + rr * 0.12 });
     }
   }
+  // the strip = the bottom edge band of the header (owner: «не эту, а чуть выше»)
+  function stripRect() {
+    const b = tickerEl.getBoundingClientRect();
+    return { left: b.left, width: b.width, top: b.bottom - 7, bottom: b.bottom, height: 7 };
+  }
   function place() {
-    tickerEl = document.getElementById("home-ticker");
-    if (!tickerEl || tickerEl.hidden || !tickerEl.offsetParent) { c.style.display = "none"; return false; }
-    const r = tickerEl.getBoundingClientRect();
-    const head = document.querySelector(".topbar");
-    const hb = head ? head.getBoundingClientRect().bottom : 0;
-    if (r.bottom < hb || r.top > innerHeight) { c.style.display = "none"; return false; }
+    tickerEl = document.querySelector(".topbar");
+    if (!tickerEl) { c.style.display = "none"; return false; }
+    const r = stripRect(), hb = -1e9;
     if (Math.round(r.width) + 8 !== CW) layout();
     c.style.display = "block";
     c.style.transform = `translate(${r.left - 4}px, ${r.top - PAD_T}px)`;
