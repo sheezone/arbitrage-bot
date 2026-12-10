@@ -150,7 +150,9 @@ async def main() -> None:
         logos_task = asyncio.create_task(run_logo_filler(analyzer, repo, config.api_football_key))  # noqa: F841 (lives with the process)
         from bot.analysis.final_pass import run_final_pass, run_lessons
 
-        final_task = asyncio.create_task(run_lessons(analyzer, repo) if AI_ON_DEMAND_ONLY else run_final_pass(analyzer, repo))  # noqa: F841 (lives with the process)
+        # pre-kickoff final pass back on (owner 2026-12-11), lessons in their own weekly loop
+        final_task = asyncio.create_task(run_final_pass(analyzer, repo))  # noqa: F841 (lives with the process)
+        lessons_task = asyncio.create_task(run_lessons(analyzer, repo))  # noqa: F841 (lives with the process)
         from bot.analysis.picks import run_daily_picks
 
         picks_task = asyncio.create_task(run_daily_picks(

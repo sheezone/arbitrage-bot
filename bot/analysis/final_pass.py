@@ -117,13 +117,6 @@ async def run_final_pass(analyzer: Analyzer, repo: Repository) -> None:
                 logger.info("final pre-kickoff analyses: %d", n)
         except Exception:
             logger.exception("final pass loop failed")
-        now = datetime.now(timezone.utc)
-        if now - last_lessons >= LESSONS_EVERY:
-            try:
-                await _lessons_once(analyzer, repo)
-            except Exception:
-                logger.exception("lessons pass failed")
-            last_lessons = now
         await asyncio.sleep(FINAL_CHECK_EVERY)
 
 

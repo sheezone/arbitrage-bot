@@ -408,10 +408,25 @@ def _hockey_option(match: FootballMatch, result: dict, option: Option | None) ->
     return min(ok, key=lambda o: o.odds) if ok else option
 
 
+def _banned(match: FootballMatch, o: Option | None) -> bool:
+    """Loss-making markets in our own history (owner 2026-12-11): football unders and
+    basketball totals -- never offered as the AI bet."""
+    if o is None:
+        return False
+    return (match.sport == "football" and o.kind == "total_under") or (
+        match.sport == "basketball" and o.kind in ("total_under", "total_over"))
+
+
 def _consistent_option(match: FootballMatch, result: dict, option: Option | None) -> Option | None:
     if match.sport == "hockey" and match.options:
         return _hockey_option(match, result, _consistent_option_base(match, result, option))
-    return _consistent_option_base(match, result, option)
+    picked = _consistent_option_base(match, result, None if _banned(match, option) else option)
+    if not _banned(match, picked):
+        return picked
+    p = result.get("probabilities") or {}
+    fav = "1" if p.get("p1", 0) >= p.get("p2", 0) else "2"
+    alt = _favourite_alternative(match, fav)
+    return alt if alt is not None and not _banned(match, alt) else (match.option(fav) or picked)
 
 
 def _consistent_option_base(match: FootballMatch, result: dict, option: Option | None) -> Option | None:
