@@ -222,7 +222,8 @@ WEB_SEARCH_TOOL = {"type": "web_search_20260209", "name": "web_search", "max_use
 HLTV_SYSTEM = ("Ты собираешь статистику перед матчем Counter-Strike 2 только с сайта hltv.org. Найди: "
                "место обеих команд в рейтинге HLTV, результаты их последних 5-10 матчей, личные встречи, "
                "маппул и винрейт по картам (какие карты пикают/банят), текущий состав и замены/стендины, "
-               "рейтинг ключевых игроков (Rating 3.0) за последние месяцы, формат матча (Bo1/Bo3). "
+               "рейтинг ключевых игроков (Rating 3.0) за последние месяцы, формат матча (Bo1/Bo3), симуляцию вето "
+               "со страницы матча (какие карты скорее всего сыграют и винрейт команд на них). "
                "Только факты с цифрами, без прогнозов. По-русски, списком, до 15 пунктов. Если на HLTV "
                "ничего не нашлось — так и напиши.")
 TENNIS_SYSTEM = ("Ты собираешь статистику перед теннисным матчем с сайта tennisabstract.com. Найди: "
@@ -671,8 +672,14 @@ class Analyzer:
             # CS2: HLTV is the reference source (ranking, map pool, recent results, H2H).
             # hltv.org is behind Cloudflare bot protection for direct requests, so it's
             # read through the web search tool restricted to that domain (owner 2026-10-06).
-            general, hltv = await asyncio.gather(self._research(match), self._research(
-                match, HLTV_SYSTEM, {**WEB_SEARCH_TOOL, "max_uses": 6, "allowed_domains": ["hltv.org"]}))
+            from bot.analysis import websearch as _ws
+            hltv_pass = self._research(match, HLTV_SYSTEM, {**WEB_SEARCH_TOOL, "max_uses": 6, "allowed_domains": ["hltv.org"]})
+            if _ws.tavily_available() and not _ws.serper_available():
+                # free Tavily quota (owner 2026-12-11 «бери данные по кс2 с hltv»): all of it
+                # goes to HLTV -- the general pass found far less for CS2
+                general, hltv = "", await hltv_pass
+            else:
+                general, hltv = await asyncio.gather(self._research(match), hltv_pass)
             research = f"{general}\n\nДанные HLTV:\n{hltv}" if hltv else general
         elif match.sport == "tennis":
             # Tennis (owner 2026-10-15): Elo from Tennis Abstract + a search pass on that site.
