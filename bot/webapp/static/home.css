@@ -969,3 +969,15 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .fn-bar { height: 7px; margin-top: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .fn-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7b3fe4, #ff5ce1); }
 .fn-drop { display: block; margin-top: 4px; font-size: 11.5px; color: #9f8bc4; }
+
+/* Desktop Telegram (owner 2026-12-11): the 520px phone column looked lost in a wide
+   window -- wider column and slightly larger type on big screens. */
+@media (min-width: 900px) {
+  main#content, .topbar, .screen-head { max-width: 780px; }
+  body { font-size: 16px; }
+  .home .tiles-grid { gap: 14px; }
+  .pro-card, .yd-feed { border-radius: 22px; }
+}
+@media (min-width: 1300px) {
+  main#content, .topbar, .screen-head { max-width: 880px; }
+}
