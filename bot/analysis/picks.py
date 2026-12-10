@@ -256,8 +256,14 @@ async def post_day_results_to_channel(bot, chat_id: int, rows, wins: int) -> Non
                      f"     {what}")
     lines += ["", f"Всего за день: <b>{wins} из {len(rows)}</b> прогнозов зашли.",
               "Разбор любого матча — в приложении Матч Радар 👇"]
+    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
     try:
-        await bot.send_message(chat_id, "\n".join(lines), parse_mode="HTML")
+        # the 👇 pointed at nothing (owner 2026-12-11): a real button into the bot
+        me = await bot.get_me()
+        markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+            text="📡 Открыть МАТЧ РАДАР", url=f"https://t.me/{me.username}?start=channel_results")]])
+        await bot.send_message(chat_id, "\n".join(lines), parse_mode="HTML", reply_markup=markup)
     except Exception:
         logger.exception("Channel day results post failed")
 
@@ -339,7 +345,11 @@ async def post_fight_highlight(repo: Repository, bot, chat_id: int, now: datetim
     candidates.sort(key=lambda p: (rank[p["confidence"]], p["start_utc"]))
     pick = candidates[0]
     try:
-        await bot.send_message(chat_id, fight_highlight_message(pick), parse_mode="HTML")
+        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+        me = await bot.get_me()
+        await bot.send_message(chat_id, fight_highlight_message(pick), parse_mode="HTML", reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="📡 Открыть МАТЧ РАДАР", url=f"https://t.me/{me.username}?start=channel_fight")]]))
     except Exception:
         logger.exception("Fight highlight post failed")
         return False
