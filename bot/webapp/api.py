@@ -365,6 +365,8 @@ def register_api(
             "referral": {"days": billing.REFERRAL_BONUS_DAYS, "expresses": billing.REFERRAL_BONUS_EXPRESSES},
             "top_pick": _top_pick(picks, billing.has_access(user, now, admin_chat_ids)),
             "yesterday": _yesterday(now),
+            "today_analyses": repo._conn.execute(
+                "SELECT COUNT(*) FROM ai_analyses WHERE created_at >= ?", ((now - timedelta(hours=24)).isoformat(),)).fetchone()[0],
             "channel_bonus": {"username": CHANNEL_USERNAME, "days": CHANNEL_BONUS_DAYS,
                               "claimed": repo.alert_sent(f"chbonus_{chat_id}")} if CHANNEL_ID else None,
         }
@@ -1385,6 +1387,7 @@ def register_api(
         "open_app": "Открыл приложение", "ai_matches": "Листал матчи ИИ", "ai_analysis": "Разбор матча",
         "ai_screenshot": "Разбор по скриншоту", "picks": "Готовые прогнозы", "express": "Экспрессы",
         "express_find": "Искал экспресс", "settings": "Настройки",
+        "paywall": "Открыл оплату", "pay_click": "Нажал «оплатить»",
     }
 
     @app.get("/api/admin/user_picks")
@@ -1452,6 +1455,18 @@ def register_api(
         if path is None:
             raise HTTPException(status_code=404)
         return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+
+    @app.get("/api/admin/funnel")
+    async def get_admin_funnel(days: int = 7, authorization: str | None = Header(default=None)):
+        """Admin «Воронка» (owner 2026-12-10): where people drop off between opening the
+        app and paying -- distinct users per step over the last `days` days."""
+        chat_id = _auth(authorization)
+        if not billing.is_admin(_get_user(repo, chat_id), admin_chat_ids):
+            raise HTTPException(status_code=403, detail="Только для администраторов")
+        since = (datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 90)))).isoformat()
+        opt = {k: len(repo.morning_push_ids(v)) for k, v in (("yes", 1), ("no", 0), ("unasked", None))}
+        return {"days": days, "steps": [{"key": k, "n": n} for k, n in repo.funnel(since, admin_chat_ids)],
+                "morning_push": opt}
 
     _ava_cache: dict[int, tuple[float, bytes | None]] = {}
 
@@ -1648,6 +1663,7 @@ def register_api(
     async def get_subscription(authorization: str | None = Header(default=None)):
         chat_id = _auth(authorization)
         user = _get_user(repo, chat_id)
+        _log(chat_id, "paywall")
         now = datetime.now(timezone.utc)
         return {
             "is_admin": billing.is_admin(user, admin_chat_ids),
@@ -1670,6 +1686,7 @@ def register_api(
     async def create_payment(body: PayIn, authorization: str | None = Header(default=None)):
         chat_id = _auth(authorization)
         user = _get_user(repo, chat_id)
+        _log(chat_id, "pay_click")
         plan = next((p for p in _plans_for(user) if p.id == body.plan_id), None)
         if plan is None:
             raise HTTPException(status_code=400, detail="Неизвестный тариф")

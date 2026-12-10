@@ -1440,6 +1440,26 @@ def register_handlers(
         except Exception:
             logger.exception("Failed to post approved win #%s to channel %s", win["id"], wins_channel_id)
 
+    @router.callback_query(F.data.in_({"mp:1", "mp:0"}))
+    async def on_morning_push_choice(callback: CallbackQuery) -> None:
+        """«Матч дня от ИИ» opt-in / opt-out (owner 2026-12-10)."""
+        on = callback.data == "mp:1"
+        repo.set_morning_push(callback.from_user.id, on)
+        await callback.answer("Готово")
+        text = ("✅ Буду присылать «Матч дня от ИИ» каждое утро в 10:00 МСК." if on
+                else "🔕 Утренний «Матч дня» отключён. Включить снова: /match_day")
+        try:
+            await callback.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        await callback.message.answer(text)
+
+    @router.message(Command("match_day"))
+    async def on_match_day_cmd(message: Message) -> None:
+        from bot.core.morning import ASK_TEXT, ask_markup
+
+        await message.answer(ASK_TEXT, parse_mode="HTML", reply_markup=ask_markup())
+
     @router.callback_query(F.data.startswith("uwin:"))
     async def on_user_win_review(callback: CallbackQuery, bot: Bot) -> None:
         """Admin approves/rejects a shared winning coupon (owner 2026-10-24). Approval =

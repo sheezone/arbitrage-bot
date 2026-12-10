@@ -364,6 +364,10 @@ async def run_daily_picks(analyzer: Analyzer, repo: Repository, bot=None, webapp
                 # Scheduled 10:00 / 21:00 pushes replace the old "every new express"
                 # stream (owner 2026-10-12).
                 await daily_pushes(repo, bot, webapp_url, admin_chat_ids, news_chat_id)
+                from bot.core.morning import ask_optin, morning_push
+
+                await ask_optin(repo, bot)
+                await morning_push(repo, bot, webapp_url, admin_chat_ids)
                 if news_chat_id is not None and await post_fight_highlight(repo, bot, news_chat_id, now):
                     logger.info("Fight highlight posted to the channel")
         except Exception:

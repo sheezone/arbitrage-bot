@@ -2288,6 +2288,7 @@ an_news: "News (injuries, form, suspensions)",
     content.innerHTML = `
       <button type="button" class="pro-buy wide" id="admin-bank-btn" style="margin-bottom:10px">🤖 ИИ-банк — виртуальные 10 000 ₽</button>
       <button type="button" class="btn-ghost wide" id="admin-subs-btn" style="margin-bottom:10px">💎 Подписки — кто подписан</button>
+      <button type="button" class="btn-ghost wide" id="admin-funnel-btn" style="margin-bottom:10px">🔻 Воронка — где уходят люди</button>
       <button type="button" class="btn-ghost wide" id="admin-activity-btn" style="margin-bottom:10px">📊 Активность за сегодня</button>
       <button type="button" class="btn-ghost wide" id="admin-userpicks-btn" style="margin-bottom:10px">📋 Разборы пользователей</button>
       
@@ -2832,6 +2833,8 @@ an_news: "News (injuries, form, suspensions)",
         </div>
         ${h.trial_days_left ? `<div class="trial-banner">🎁 ${tr("trial_on", { n: h.trial_days_left })}</div>` : ""}
         ${channelBonusCard(h.channel_bonus)}
+        ${locked && h.today_analyses ? `<button type="button" class="lock-banner" data-go="sub">
+          <span class="lb-ico">🔒</span><span class="lb-txt">За сутки ИИ разобрал <b>${h.today_analyses}</b> матчей${h.yesterday && h.yesterday.total ? ` · вчера угадал <b>${h.yesterday.wins} из ${h.yesterday.total}</b>` : ""}<small>Все разборы и ставки ИИ — в MAX</small></span><span class="lb-go">MAX →</span></button>` : ""}
         ${yesterdayFeed(h.yesterday)}
         <div id="win-carousel"></div>
         <h2 class="home-pro">${tr("max_access")}${locked ? ` <button type="button" class="pro-buy" data-go="sub">${tr("buy")}</button>` : ""}</h2>
@@ -3816,6 +3819,8 @@ an_news: "News (injuries, form, suspensions)",
     if (a) a.addEventListener("click", () => { haptic("light"); renderAdminActivity(); });
     const sb = document.getElementById("admin-subs-btn");
     if (sb) sb.addEventListener("click", () => { haptic("light"); renderAdminSubs("paid"); });
+    const fb = document.getElementById("admin-funnel-btn");
+    if (fb) fb.addEventListener("click", () => { haptic("light"); renderAdminFunnel(7); });
     const up = document.getElementById("admin-userpicks-btn");
     if (up) up.addEventListener("click", () => { haptic("light"); renderAdminUserPicks(); });
     const x = document.getElementById("admin-expresses-btn");
@@ -3873,6 +3878,34 @@ an_news: "News (injuries, form, suspensions)",
       ${cards}
       <button type="button" class="btn-ghost wide" id="up-back">← К админке</button>`;
     document.getElementById("up-back").addEventListener("click", renderAdmin);
+  }
+
+  // Admin «Воронка» (owner 2026-12-10): distinct users per step, where people drop off.
+  const FUNNEL_LABELS = { new: "🆕 Новые пользователи", open_app: "📱 Открыли приложение", ai_matches: "📋 Листали матчи ИИ",
+    ai_analysis: "🧠 Открыли разбор", paywall: "💎 Открыли оплату", pay_click: "👆 Нажали «оплатить»", paid: "✅ Оплатили" };
+  async function renderAdminFunnel(days) {
+    const s = await api(`/api/admin/funnel?days=${days}`);
+    const base = Math.max(1, ...s.steps.filter((x) => x.key !== "new").map((x) => x.n));
+    let prev = null;
+    const rows = s.steps.map((x) => {
+      const pct = Math.round((x.n / base) * 100);
+      const drop = x.key !== "new" && prev && prev > 0 ? ` <span class="fn-drop">${Math.round((x.n / prev) * 100)}% от пред.</span>` : "";
+      if (x.key !== "new") prev = x.n;
+      return `<div class="fn-row"><div class="fn-top"><span>${FUNNEL_LABELS[x.key] || x.key}</span><b>${x.n}</b></div>
+        ${x.key === "new" ? "" : `<div class="fn-bar"><i style="width:${pct}%"></i></div>`}${drop}</div>`;
+    }).join("");
+    const mp = s.morning_push;
+    content.innerHTML = `
+      <div class="seg-row">${[1, 7, 30].map((d) => `<button type="button" class="seg-btn${d === days ? " active" : ""}" data-fd="${d}">${d === 1 ? "Сегодня" : d + " дн."}</button>`).join("")}</div>
+      <h3 class="sec-h">Воронка за ${days === 1 ? "сутки" : days + " дн."}</h3>
+      ${rows}
+      <h3 class="sec-h">☀️ «Матч дня» по утрам</h3>
+      <div class="admin-row"><span>Подписались</span><span>${mp.yes}</span></div>
+      <div class="admin-row"><span>Отказались</span><span>${mp.no}</span></div>
+      <div class="admin-row"><span>Не ответили</span><span>${mp.unasked}</span></div>
+      <button type="button" class="btn-ghost wide" id="funnel-back">← К админке</button>`;
+    content.querySelectorAll("[data-fd]").forEach((b) => b.addEventListener("click", () => renderAdminFunnel(+b.dataset.fd)));
+    document.getElementById("funnel-back").addEventListener("click", renderAdmin);
   }
 
   // Admin «Подписки» (owner 2026-12-08): who is subscribed and who isn't.

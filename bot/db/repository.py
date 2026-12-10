@@ -142,6 +142,9 @@ class Repository:
         if ai_cols and "final_score" not in ai_cols:
             # hockey: score incl. OT/shootout -- who won the game, for the winner stat
             self._conn.execute("ALTER TABLE ai_analyses ADD COLUMN final_score TEXT")
+        if "morning_push" not in columns:
+            # «Матч дня» morning push opt-in (owner 2026-12-10): NULL = not asked, 1 yes, 0 no
+            self._conn.execute("ALTER TABLE users ADD COLUMN morning_push INTEGER")
         if "vilki_until" not in columns:
             # Vilka search runs for VILKI_RUN_DAYS after the user presses «Запустить», then
             # switches itself off (owner, 2026-10-03). NULL = no expiry (users who had it
@@ -418,6 +421,33 @@ class Repository:
 
     def fight_highlights_since(self, since_iso: str) -> int:
         return self._conn.execute("SELECT COUNT(*) FROM fight_highlights WHERE posted_at >= ?", (since_iso,)).fetchone()[0]
+
+    def set_morning_push(self, chat_id: int, on: bool) -> None:
+        self._conn.execute("UPDATE users SET morning_push = ? WHERE chat_id = ?", (1 if on else 0, chat_id))
+        self._conn.commit()
+
+    def morning_push_ids(self, value: int | None) -> list[int]:
+        q = "morning_push IS NULL" if value is None else f"morning_push = {int(value)}"
+        return [r[0] for r in self._conn.execute(f"SELECT chat_id FROM users WHERE {q}").fetchall()]
+
+    def funnel(self, since_iso: str, exclude: frozenset[int]) -> list[tuple[str, int]]:
+        """Distinct users per step since `since_iso` (admin «Воронка», owner 2026-12-10)."""
+        ex = exclude or frozenset({0})
+        qm = ",".join("?" * len(ex))
+
+        def users(action: str) -> int:
+            return self._conn.execute(
+                f"SELECT COUNT(DISTINCT chat_id) FROM user_activity WHERE action = ? AND created_at >= ? "
+                f"AND chat_id NOT IN ({qm})", (action, since_iso, *ex)).fetchone()[0]
+
+        paid = self._conn.execute(
+            f"SELECT COUNT(DISTINCT chat_id) FROM payments WHERE paid_at >= ? AND chat_id NOT IN ({qm})",
+            (since_iso, *ex)).fetchone()[0]
+        new = self._conn.execute(
+            f"SELECT COUNT(*) FROM (SELECT chat_id FROM user_activity WHERE chat_id NOT IN ({qm}) GROUP BY chat_id HAVING MIN(created_at) >= ?)", (*ex, since_iso)).fetchone()[0]
+        return [("new", new), ("open_app", users("open_app")), ("ai_matches", users("ai_matches")),
+                ("ai_analysis", users("ai_analysis")), ("paywall", users("paywall")),
+                ("pay_click", users("pay_click")), ("paid", paid)]
 
     def log_activity(self, chat_id: int, action: str) -> None:
         self._conn.execute(
