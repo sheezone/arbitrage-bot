@@ -57,7 +57,7 @@ html, body { background: #0b0614; color: #f3eefc; }
 main#content { padding-bottom: calc(96px + var(--safe-b)); }
 
 /* ---- home ---- */
-.home-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+.home-row { display: flex; align-items: center; justify-content: center; margin: 16px 0 16px; }
 .home-welcome { margin: 0; text-align: center; font-size: 22px; font-weight: 900; background: linear-gradient(90deg, #ff5ce1, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .home-arrows { display: flex; gap: 8px; }
 .home-arrows button { width: 34px; height: 40px; border-radius: 10px; border: 1px solid #2c1f44; background: #170f26; color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
