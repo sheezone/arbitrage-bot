@@ -1040,3 +1040,4 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .motd-t .crest { display: grid; place-items: center; line-height: 1; }
 .yd-teams { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
 .yd-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld-match .crest { display: grid; place-items: center; font-size: 17px; }
