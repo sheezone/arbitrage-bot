@@ -1395,6 +1395,8 @@ def register_api(
         """Admin-only (owner 2026-10-23): which matches each user analysed and whether
         those forecasts came in, admins excluded. Shows the user's Telegram @username /
         name (owner 2026-11-06: "хочу посмотреть кто что делал"), chat id if unknown."""
+        from bot.analysis.results import score_text
+
         chat_id = _auth(authorization)
         if not billing.is_admin(_get_user(repo, chat_id), admin_chat_ids):
             raise HTTPException(status_code=403, detail="Только для администраторов")
