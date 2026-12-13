@@ -1041,3 +1041,13 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .yd-teams { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
 .yd-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ld-match .crest { display: grid; place-items: center; font-size: 17px; }
+
+/* unified line icons (icons.js swaps UI emoji for these) */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; display: inline-block; color: #c79bff; filter: drop-shadow(0 0 3px rgba(199,125,255,.55)); }
+.ic-ok { color: #3ddc97; filter: drop-shadow(0 0 3px rgba(61,220,151,.6)); }
+.ic-bad { color: #ff5a76; filter: drop-shadow(0 0 3px rgba(255,90,118,.55)); }
+.ic-gold { color: #ffd23f; filter: drop-shadow(0 0 3px rgba(255,210,63,.55)); }
+.ic-pink { color: #ff6ad5; filter: drop-shadow(0 0 3px rgba(255,106,213,.6)); }
+.ic-cyan { color: #4cc9f0; filter: drop-shadow(0 0 3px rgba(76,201,240,.6)); }
+.ic-hot { color: #ff8a3d; filter: drop-shadow(0 0 4px rgba(255,138,61,.7)); }
+.pro-buy .ic, .motd-go .ic, .vd-lock-btn .ic { color: currentColor; filter: none; }
