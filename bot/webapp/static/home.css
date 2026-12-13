@@ -1051,3 +1051,4 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .ic-cyan { color: #4cc9f0; filter: drop-shadow(0 0 3px rgba(76,201,240,.6)); }
 .ic-hot { color: #ff8a3d; filter: drop-shadow(0 0 4px rgba(255,138,61,.7)); }
 .pro-buy .ic, .motd-go .ic, .vd-lock-btn .ic { color: currentColor; filter: none; }
+.ic-t { display: inline; }

@@ -121,9 +121,11 @@
     RE.lastIndex = 0;
     const html = t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))
       .replace(RE, (m) => { const e = MAP[m.replace(/️$/, "")]; return e ? svg(e[0], e[1]) : m; });
-    const tpl = document.createElement("template");
-    tpl.innerHTML = html;
-    p.replaceChild(tpl.content, node);
+    // one wrapper per text node: flex rows (space-between headers) keep icon + text together
+    const span = document.createElement("span");
+    span.className = "ic-t";
+    span.innerHTML = html;
+    p.replaceChild(span, node);
   }
   function walk(root) {
     if (root.nodeType === 3) return fixText(root);
