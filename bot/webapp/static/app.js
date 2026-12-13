@@ -3472,13 +3472,6 @@ an_news: "News (injuries, form, suspensions)",
     return `<div class="ps-block">${strip(p, "🤖 ИИ")}${market && market.p1 ? strip(market, "🏦 Букмекеры") : ""}
       <div class="ps-legend"><span><i class="dot ps-a"></i>${esc(m.team_a)}</span>${p.x ? `<span><i class="dot ps-x"></i>Ничья</span>` : ""}<span><i class="dot ps-b"></i>${esc(m.team_b)}</span></div></div>`;
   }
-  function formDots(form, m) {
-    if (!form || !form.a || !form.b) return "";
-    const dots = (s) => [...s].map((r) => `<i class="fd fd-${r}">${{ W: "В", D: "Н", L: "П" }[r] || ""}</i>`).join("");
-    return `<div class="fd-block"><div class="fd-h">Форма · последние 5</div>
-      <div class="fd-row"><span class="fd-name">${esc(m.team_a)}</span><span class="fd-dots">${dots(form.a)}</span></div>
-      <div class="fd-row"><span class="fd-name">${esc(m.team_b)}</span><span class="fd-dots">${dots(form.b)}</span></div></div>`;
-  }
   // «Матч дня» hero on home: the AI's most confident top match with a live countdown
   function matchOfDay(t, locked) {
     if (!t) return "";
@@ -3566,7 +3559,6 @@ an_news: "News (injuries, form, suspensions)",
       <div class="an-h">${tr("vd_title")}</div>
       <div class="vd-main">${head}</div>
       ${probStrip(p, m, a.market)}
-      ${formDots(a.form, m)}
       ${others ? `<div class="vd-others">${others}</div>` : ""}
       ${pick}
       ${a.skip ? `<div class="vd-skip">⛔ <b>Совет ИИ: лучше пропустить этот матч.</b>${a.skip_reason ? " " + esc(a.skip_reason) : ""}</div>` : ""}

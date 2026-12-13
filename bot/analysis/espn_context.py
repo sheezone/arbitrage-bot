@@ -320,9 +320,9 @@ def _form_strings(data: dict) -> dict | None:
     for block in data.get("lastFiveGames") or []:
         tid = str((block.get("team") or {}).get("id", ""))
         side = "a" if tid == ids.get("home") else "b" if tid == ids.get("away") else None
-        res = [g.get("gameResult", "") for g in (block.get("events") or [])[:5] if g.get("gameResult") in ("W", "D", "L")]
+        res = [g.get("gameResult", "") for g in (block.get("events") or []) if g.get("gameResult") in ("W", "D", "L")]
         if side and res:
-            out[side] = "".join(res)
+            out[side] = "".join(res[-5:])  # ESPN lists oldest first, same as the app
     return out if len(out) == 2 else None
 
 

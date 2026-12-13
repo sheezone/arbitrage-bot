@@ -563,7 +563,8 @@ class Analyzer:
             from bot.analysis.espn_context import FORMS
 
             if FORMS.get(match.id):
-                result["form"] = FORMS.pop(match.id)  # W/D/L dots in the app
+                f = FORMS.pop(match.id)  # official ESPN form beats the model's recollection
+                result["form_a"], result["form_b"] = f["a"], f["b"]
             result["market"] = market_probabilities(match)
             _anchor_to_market(result)
             if not match.options:
