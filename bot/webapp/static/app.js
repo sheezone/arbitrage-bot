@@ -3469,7 +3469,20 @@ an_news: "News (injuries, form, suspensions)",
     if (!p) return "";
     const seg = (v, cls, label) => v > 0 ? `<i class="ps-${cls}" style="flex:${v}"><b>${v}%</b>${v >= 14 ? `<small>${esc(label)}</small>` : ""}</i>` : "";
     const strip = (q, title) => `<div class="ps-wrap"><div class="ps-title">${title}</div><div class="ps">${seg(q.p1, "a", "П1")}${seg(q.x, "x", "Х")}${seg(q.p2, "b", "П2")}</div></div>`;
-    return `<div class="ps-block">${strip(p, "🤖 ИИ")}${market && market.p1 ? strip(market, "🏦 Букмекеры") : ""}
+    // owner 2026-12-14 «ИИ и букмекеры одинаково»: identical bars look broken -- show one
+    // bar and say so; otherwise name where the AI disagrees with the line.
+    const hasMk = market && market.p1;
+    const gap = hasMk ? Math.max(...["p1", "x", "p2"].map((k) => Math.abs((p[k] || 0) - (market[k] || 0)))) : 0;
+    let cmp = "";
+    if (hasMk && gap <= 2) {
+      cmp = `<div class="ps-agree">🤝 Расчёт ИИ совпал с линией букмекеров</div>`;
+    } else if (hasMk) {
+      const nm = { p1: m.team_a, x: "ничью", p2: m.team_b };
+      const k = ["p1", "x", "p2"].reduce((a, b) => ((p[b] || 0) - (market[b] || 0) > (p[a] || 0) - (market[a] || 0) ? b : a));
+      const d = (p[k] || 0) - (market[k] || 0);
+      cmp = strip(market, "🏦 Букмекеры") + (d > 0 ? `<div class="ps-diff">⚡ ИИ даёт на <b>${esc(nm[k])}</b> на <b>${d}%</b> больше, чем букмекеры</div>` : "");
+    }
+    return `<div class="ps-block">${strip(p, hasMk && gap <= 2 ? "🤖 ИИ и 🏦 букмекеры" : "🤖 ИИ")}${cmp}
       <div class="ps-legend"><span><i class="dot ps-a"></i>${esc(m.team_a)}</span>${p.x ? `<span><i class="dot ps-x"></i>Ничья</span>` : ""}<span><i class="dot ps-b"></i>${esc(m.team_b)}</span></div></div>`;
   }
   // «Матч дня» hero on home: the AI's most confident top match with a live countdown
