@@ -2698,6 +2698,7 @@ an_news: "News (injuries, form, suspensions)",
   // Back button target: vilki settings live inside the Вилки section, everything else under home.
   const PARENT = { settings: "vilki" };
   let homeCache = null;
+  const MATCH_INDEX = {};  // id -> match card data, for the analysis loading header
 
   function applyNavLabels() {
     const sub = document.querySelector(".brand-text small");
@@ -2863,6 +2864,7 @@ an_news: "News (injuries, form, suspensions)",
         <div class="home-row">
           <h2 class="home-welcome">${tr("welcome")}</h2>
         </div>
+        ${matchOfDay(h.top_pick, locked)}
         ${h.trial_days_left ? `<div class="trial-banner">🎁 ${tr("trial_on", { n: h.trial_days_left })}</div>` : ""}
         ${channelBonusCard(h.channel_bonus)}
         ${locked && h.today_analyses ? `<button type="button" class="lock-banner" data-go="sub">
@@ -2883,7 +2885,8 @@ an_news: "News (injuries, form, suspensions)",
     loadTicker();
     loadShowcase();
     // a tick per yesterday win, once per app open -- «вчера угадал» you can feel
-    if (h.yesterday && h.yesterday.wins && !window.__winsFelt) { window.__winsFelt = 1; setTimeout(() => hapticPattern("cascade", h.yesterday.wins), 500); }
+    startMotdTimer();
+    if (h.yesterday && h.yesterday.wins && !window.__winsFelt) { window.__winsFelt = 1; setTimeout(() => hapticPattern("cascade", h.yesterday.wins), 500); setTimeout(() => confettiBurst(), 450); }
   }
 
   // «Подпишись на канал — +1 день MAX» (owner 2026-10-31): once per user, membership
@@ -3321,6 +3324,7 @@ an_news: "News (injuries, form, suspensions)",
     const byCountry = aiSport === "football";
     const q = aiSport ? `?sport=${encodeURIComponent(aiSport)}${(hasSubTabs || byCountry) && aiGame ? `&game=${encodeURIComponent(aiGame)}` : ""}` : "";
     const data = await api(`/api/ai/matches${q}`);
+    [...(data.matches || []), ...(data.top || [])].forEach((m) => { MATCH_INDEX[m.id] = m; });
     const h = homeCache;
     const quota = h && h.ai_quota.limit != null ? tr("quota", { u: h.ai_quota.used, l: h.ai_quota.limit }) : tr("unlimited");
     let html = `<details class="ai-ask-wrap"><summary>🔎 ${tr("ask_h")}</summary><div class="ai-ask">
@@ -3460,6 +3464,64 @@ an_news: "News (injuries, form, suspensions)",
     }
   }
 
+  // ---- visual pass (owner 2026-12-14): probability strip, market strip, form dots ----
+  function probStrip(p, m, market) {
+    if (!p) return "";
+    const seg = (v, cls, label) => v > 0 ? `<i class="ps-${cls}" style="flex:${v}"><b>${v}%</b>${v >= 14 ? `<small>${esc(label)}</small>` : ""}</i>` : "";
+    const strip = (q, title) => `<div class="ps-wrap"><div class="ps-title">${title}</div><div class="ps">${seg(q.p1, "a", "П1")}${seg(q.x, "x", "Х")}${seg(q.p2, "b", "П2")}</div></div>`;
+    return `<div class="ps-block">${strip(p, "🤖 ИИ")}${market && market.p1 ? strip(market, "🏦 Букмекеры") : ""}
+      <div class="ps-legend"><span><i class="dot ps-a"></i>${esc(m.team_a)}</span>${p.x ? `<span><i class="dot ps-x"></i>Ничья</span>` : ""}<span><i class="dot ps-b"></i>${esc(m.team_b)}</span></div></div>`;
+  }
+  function formDots(form, m) {
+    if (!form || !form.a || !form.b) return "";
+    const dots = (s) => [...s].map((r) => `<i class="fd fd-${r}">${{ W: "В", D: "Н", L: "П" }[r] || ""}</i>`).join("");
+    return `<div class="fd-block"><div class="fd-h">Форма · последние 5</div>
+      <div class="fd-row"><span class="fd-name">${esc(m.team_a)}</span><span class="fd-dots">${dots(form.a)}</span></div>
+      <div class="fd-row"><span class="fd-name">${esc(m.team_b)}</span><span class="fd-dots">${dots(form.b)}</span></div></div>`;
+  }
+  // «Матч дня» hero on home: the AI's most confident top match with a live countdown
+  function matchOfDay(t, locked) {
+    if (!t) return "";
+    MATCH_INDEX[t.match_id] = { id: t.match_id, ...t };
+    const p = t.probabilities || {};
+    const fav = t.predicted === "1" ? t.team_a : t.predicted === "2" ? t.team_b : "Ничья";
+    const pct = { "1": p.p1, "2": p.p2, X: p.x }[t.predicted] || Math.max(p.p1 || 0, p.p2 || 0);
+    return `<button type="button" class="motd" id="motd" data-id="${esc(t.match_id)}" data-start="${esc(t.start_utc)}">
+      <div class="motd-top"><span class="motd-k">⭐ МАТЧ ДНЯ ОТ ИИ</span><span class="motd-lg">${SPORT_EMOJI[t.sport] || "🏆"} ${esc(t.league || "")}</span></div>
+      <div class="motd-teams"><div class="motd-t">${crest(t.team_a, t.team_a_logo)}<span>${esc(t.team_a)}</span></div>
+        <div class="motd-mid"><div class="motd-cd" id="motd-cd">—</div><small>до начала</small></div>
+        <div class="motd-t">${crest(t.team_b, t.team_b_logo)}<span>${esc(t.team_b)}</span></div></div>
+      ${probStrip(p, t, null).replace('<div class="ps-title">🤖 ИИ</div>', "")}
+      <div class="motd-v">🏁 ИИ: <b>${esc(fav)}</b> — <b>${pct}%</b>${t.label ? ` · 🎯 ${esc(t.label)} @ ${Number(t.odds).toFixed(2)}` : locked ? ` · <span class="motd-lock">🔒 ставка в MAX</span>` : ""}</div>
+      <div class="motd-go">Открыть разбор →</div></button>`;
+  }
+  function startMotdTimer() {
+    const el = document.getElementById("motd");
+    if (!el) return;
+    const start = new Date(el.dataset.start).getTime();
+    const upd = () => {
+      const cd = document.getElementById("motd-cd");
+      if (!cd) return clearInterval(tm);
+      let s = Math.max(0, Math.floor((start - Date.now()) / 1000));
+      const h = Math.floor(s / 3600), mnt = Math.floor((s % 3600) / 60), sec = s % 60;
+      cd.textContent = s ? `${h ? h + ":" : ""}${String(mnt).padStart(h ? 2 : 1, "0")}:${String(sec).padStart(2, "0")}` : "LIVE";
+    };
+    const tm = setInterval(upd, 1000); upd();
+    el.addEventListener("click", () => renderAiAnalysis(`/api/ai/analysis?match_id=${encodeURIComponent(el.dataset.id)}`, renderHome));
+  }
+  // confetti when yesterday's forecasts came in (once per app open)
+  function confettiBurst(n = 70) {
+    const box = document.createElement("div"); box.className = "cf-box";
+    const cols = ["#b26bff", "#ff5ce1", "#3ddc97", "#ffd23f", "#4cc9f0"];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("i");
+      c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.6 + Math.random() * 1.4}s;--dx:${(Math.random() - .5) * 160}px;--rot:${Math.random() * 720}deg`;
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 3600);
+  }
+
   function probBlock(title, p, m, cls) {
     if (!p) return "";
     const row = (name, v) => `<div class="pb-row"><span class="pb-name">${esc(name)}</span>
@@ -3503,6 +3565,8 @@ an_news: "News (injuries, form, suspensions)",
     return `<div class="an-block vd-block">
       <div class="an-h">${tr("vd_title")}</div>
       <div class="vd-main">${head}</div>
+      ${probStrip(p, m, a.market)}
+      ${formDots(a.form, m)}
       ${others ? `<div class="vd-others">${others}</div>` : ""}
       ${pick}
       ${a.skip ? `<div class="vd-skip">⛔ <b>Совет ИИ: лучше пропустить этот матч.</b>${a.skip_reason ? " " + esc(a.skip_reason) : ""}</div>` : ""}
@@ -3598,7 +3662,10 @@ an_news: "News (injuries, form, suspensions)",
     const steps = ["🔎 Ищу форму и результаты команд", "📊 Собираю статистику и таблицу", "🩹 Проверяю травмы и составы",
       "🧩 Ищу скрытые факторы: погода, усталость, тренер", "⚖️ Сравниваю с линией букмекера", "🧠 ИИ делает вывод"];
     // Animated radar + progress bar + live steps (owner 2026-11-06: "более анимировано").
+    const mid = (url.match(/match_id=([^&]+)/) || [])[1];
+    const lm = mid ? MATCH_INDEX[decodeURIComponent(mid)] : null;
     content.innerHTML = `<div class="ai-loading">
+      ${lm ? `<div class="ld-match">${crest(lm.team_a, lm.team_a_logo, lm.team_a_flag)}<span class="ld-vs">VS</span>${crest(lm.team_b, lm.team_b_logo, lm.team_b_flag)}<div class="ld-names">${esc(lm.team_a)} — ${esc(lm.team_b)}</div></div>` : ""}
       <div class="ld-radar"><span class="ld-ring r1"></span><span class="ld-ring r2"></span><span class="ld-ring r3"></span>
         <span class="ld-sweep"></span><span class="ld-blip b1"></span><span class="ld-blip b2"></span><span class="ld-blip b3"></span>
         <span class="ld-core">🧠</span></div>
@@ -3606,6 +3673,7 @@ an_news: "News (injuries, form, suspensions)",
       <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
       <div class="ld-meta"><span>Прошло: <b id="ld-time">0:00</b></span><span id="ld-pct">0%</span></div>
       <div class="ld-note">⏱ Анализ занимает в среднем <b>2–3 минуты</b> — ИИ ищет свежие данные по матчу в интернете. Не закрывайте экран, разбор придёт сам.</div>
+      <div class="ld-fact" id="ld-fact"></div>
       <div class="ld-steps">${steps.map((t, i) => `<div class="ld-step" data-i="${i}" style="animation-delay:${i * 0.08}s"><span class="ld-ico"><span class="ld-wait"></span></span><span class="ld-txt">${t}</span></div>`).join("")}</div></div>`;
     window.scrollTo(0, 0);
     const t0 = Date.now();
@@ -3619,6 +3687,17 @@ an_news: "News (injuries, form, suspensions)",
       document.getElementById("ld-fill").style.width = pct + "%";
       document.getElementById("ld-pct").textContent = pct + "%";
     }, 1000);
+    // live "what the AI is checking right now" ticker (owner 2026-12-14 visual pass)
+    const A = lm ? lm.team_a : "хозяев", B = lm ? lm.team_b : "гостей";
+    const facts = [`📈 Последние 5 матчей: ${A}`, `📉 Последние 5 матчей: ${B}`, `🤝 Личные встречи ${A} и ${B}`, `🩹 Лазарет: ${A}`, `🩹 Лазарет: ${B}`,
+      "🏟 Домашняя и выездная форма", "⚖️ Как судья судит эти команды", "🌧 Погода на стадионе", "😮‍💨 Усталость: сколько дней отдыха", "💰 Куда двигается линия букмекера", "🧮 Пересчитываю вероятности", "🔁 Перепроверяю вывод"];
+    let fi = 0;
+    const factTimer = setInterval(() => {
+      const el = document.getElementById("ld-fact");
+      if (!el) return clearInterval(factTimer);
+      el.classList.remove("in"); void el.offsetWidth;
+      el.innerHTML = `<span class="ld-fact-k">ИИ проверяет</span>${esc(facts[fi++ % facts.length])}`; el.classList.add("in");
+    }, 2600);
     let stepI = 0;
     const tick = () => {
       const el = content.querySelector(`.ld-step[data-i="${stepI}"]`);

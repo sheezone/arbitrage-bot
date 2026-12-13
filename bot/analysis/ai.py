@@ -560,6 +560,10 @@ class Analyzer:
             result["probabilities"] = _normalise(probs)
             result["sport"] = match.sport
             result["final"] = final
+            from bot.analysis.espn_context import FORMS
+
+            if FORMS.get(match.id):
+                result["form"] = FORMS.pop(match.id)  # W/D/L dots in the app
             result["market"] = market_probabilities(match)
             _anchor_to_market(result)
             if not match.options:

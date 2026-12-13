@@ -309,6 +309,23 @@ def summarize(data: dict) -> str:
     return "\n".join(parts)[:MAX_CHARS]
 
 
+# W/D/L strips per match for the app's form dots (owner 2026-12-14), picked up by the analyzer
+FORMS: dict[str, dict] = {}
+
+
+def _form_strings(data: dict) -> dict | None:
+    comp = ((data.get("header") or {}).get("competitions") or [{}])[0]
+    ids = {c.get("homeAway"): str((c.get("team") or {}).get("id", "")) for c in comp.get("competitors") or []}
+    out = {}
+    for block in data.get("lastFiveGames") or []:
+        tid = str((block.get("team") or {}).get("id", ""))
+        side = "a" if tid == ids.get("home") else "b" if tid == ids.get("away") else None
+        res = [g.get("gameResult", "") for g in (block.get("events") or [])[:5] if g.get("gameResult") in ("W", "D", "L")]
+        if side and res:
+            out[side] = "".join(res)
+    return out if len(out) == 2 else None
+
+
 async def match_context(match) -> str:
     """ESPN facts for one match as a prompt block, or "" (unknown league / not found)."""
     path = league_path(getattr(match, "league", "") or "")
@@ -325,6 +342,9 @@ async def match_context(match) -> str:
             data = await _get(client, f"{SITE}/{path}/summary", {"event": event_id})
             text = summarize(data or {})
             calc = calc_block(data or {}, path, start)
+            form = _form_strings(data or {})
+            if form and getattr(match, "id", None):
+                FORMS[match.id] = form
             if calc:
                 text = calc + "\n\n" + text
     except Exception:
