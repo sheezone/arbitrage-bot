@@ -122,8 +122,7 @@
     const html = t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))
       .replace(RE, (m) => { const e = MAP[m.replace(/️$/, "")]; return e ? svg(e[0], e[1]) : m; });
     // one wrapper per text node: flex rows (space-between headers) keep icon + text together
-    const span = document.createElement("span");
-    span.className = "ic-t";
+    const span = document.createElement("ic-t");  // own tag: no "X span" rule can restyle it
     span.innerHTML = html;
     p.replaceChild(span, node);
   }
