@@ -1037,3 +1037,6 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 @keyframes cfFall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }
 /* card polish: one-line team names, even cards, glass */
 .an-block, .yd-feed, .pro-card { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.motd-t .crest { display: grid; place-items: center; line-height: 1; }
+.yd-teams { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+.yd-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
