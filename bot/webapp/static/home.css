@@ -1053,3 +1053,5 @@ main#content, .topbar, .screen-head { max-width: 520px; margin-left: auto; margi
 .pro-buy .ic, .motd-go .ic, .vd-lock-btn .ic { color: currentColor; filter: none; }
 ic-t { display: inline; }
 .motd-teams { align-items: start; } .motd-mid { align-self: center; margin-top: -18px; }
+.wc-scroll { align-items: flex-start; }
+.wc-more { font-size: 11.5px; color: #a898c8; margin-top: 4px; }

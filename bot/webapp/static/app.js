@@ -2789,7 +2789,7 @@ an_news: "News (injuries, form, suspensions)",
     gem: '<path d="M4.5 9 8 4h8l3.5 5L12 20.5 4.5 9z"/><path d="M4.5 9h15M8 4l1.8 5-1.8 0L8 4zM16 4l-1.8 5 1.8 0L16 4zM9.8 9 12 20.5 14.2 9"/>',
     chip: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9 4v2.3M15 4v2.3M9 17.7V20M15 17.7V20M4 9h2.3M4 15h2.3M17.7 9H20M17.7 15H20"/><rect x="8.3" y="8.3" width="7.4" height="7.4" rx="1"/>',
     football: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6 15.1 9.9 13.9 13.6H10.1L8.9 9.9 12 7.6Z"/><path d="M12 7.6V4.6M15.1 9.9l2.9-1M13.9 13.6l1.8 2.6M10.1 13.6l-1.8 2.6M8.9 9.9l-2.9-1"/>',
-    hockey: '<path d="M16.5 3 7.5 17.3"/><path d="M7.5 17.3c0 1.7 1.9 2.7 4.4 2.2"/><ellipse cx="17.5" cy="19.8" rx="3.2" ry="1.3"/>',
+    hockey: '<path d="M5 3.5l6.5 12.5h5.5"/><path d="M19 3.5 12.5 16H7"/><ellipse cx="12" cy="19.6" rx="3.4" ry="1.3" fill="currentColor"/>',
     basketball: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5v17M6 5.3c2.4 2.6 2.4 11.8 0 13.4M18 5.3c-2.4 2.6-2.4 11.8 0 13.4"/>',
     tennis: '<ellipse cx="9.5" cy="8.5" rx="5.5" ry="6.8"/><path d="M7 14.3 9.5 16.6 12 14.3"/><path d="M9.5 16.6 13.6 22.2"/>',
     gamepad: '<path d="M4.8 9.6c0-2.1 1.7-3.3 4-3.3h6.4c2.3 0 4 1.2 4 3.3v2.8c0 1.1-0.5 2.1-1.4 2.6l-0.9 3.9c-0.3 1.2-1.8 1.6-2.6 0.7L12.7 17h-1.4l-1.6 1.9c-0.8 0.9-2.3 0.5-2.6-0.7l-0.9-3.9C5.3 13.7 4.8 12.7 4.8 11.6Z"/><path d="M8 10.4v2.4M6.8 11.6h2.4"/><circle cx="16" cy="10" r="0.9" fill="currentColor"/><circle cx="16" cy="13" r="0.9" fill="currentColor"/>',
@@ -3082,7 +3082,7 @@ an_news: "News (injuries, form, suspensions)",
   // «Выигрыши пользователей» -- approved winning coupons (shown on the statistics screen).
   function userWinsBlock(d) {
     const users = (d.users || []).map((u) => `<div class="wc wc-mini wc-user"><div class="wc-top"><span>👤 Выигрыш пользователя</span><span class="wc-ok">✅</span></div>
-        ${u.legs.map((l) => `<div class="wc-leg">${esc(l.team_a)} — ${esc(l.team_b)}<br><b>${esc(l.bet)}</b> @ ${l.odds}</div>`).join("")}
+        ${u.legs.slice(0, 2).map((l) => `<div class="wc-leg">${esc(l.team_a)} — ${esc(l.team_b)}<br><b>${esc(l.bet)}</b> @ ${l.odds}</div>`).join("")}${u.legs.length > 2 ? `<div class="wc-more">+ ещё ${u.legs.length - 2} в экспрессе</div>` : ""}
         <div class="wc-row"><span class="wc-score">кэф ${Number(u.total_odds).toFixed(2)}</span><span class="wc-money"><i>${Math.round(u.stake)} →</i> <span>${Math.round(u.payout).toLocaleString("ru-RU")} ₽</span></span></div>
         ${u.matched ? `<div class="wc-match">🤖 совпало с прогнозами бота: ${u.matched} из ${u.n}</div>` : ""}</div>`).join("");
     return users ? `<div class="wc-h">👥 Выигрыши пользователей</div><div class="wc-scroll">${users}</div>` : "";
