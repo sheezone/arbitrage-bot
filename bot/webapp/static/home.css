@@ -1055,3 +1055,10 @@ ic-t { display: inline; }
 .motd-teams { align-items: start; } .motd-mid { align-self: center; margin-top: -18px; }
 .wc-scroll { align-items: flex-start; }
 .wc-more { font-size: 11.5px; color: #a898c8; margin-top: 4px; }
+/* match-of-the-day teaser bar: hidden numbers, reshuffles every 3 s */
+.motd-ps .ps i { transition: flex 1.2s cubic-bezier(.5,0,.2,1); animation: none; }
+.motd-ps .ps i b { font-size: 0; } .motd-ps .ps i b::after { content: "?%"; font-size: 13px; }
+.motd-ps .ps i { position: relative; overflow: hidden; }
+.motd-ps .ps i::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.22) 50%, transparent 70%); animation: motdScan 1.8s linear infinite; }
+@keyframes motdScan { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.motd-v { text-align: center; }

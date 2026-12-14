@@ -3487,16 +3487,16 @@ an_news: "News (injuries, form, suspensions)",
   function matchOfDay(t, locked) {
     if (!t) return "";
     MATCH_INDEX[t.match_id] = { id: t.match_id, ...t };
-    const p = t.probabilities || {};
-    const fav = t.predicted === "1" ? t.team_a : t.predicted === "2" ? t.team_b : "Ничья";
-    const pct = { "1": p.p1, "2": p.p2, X: p.x }[t.predicted] || Math.max(p.p1 || 0, p.p2 || 0);
+    // owner 2026-12-14: the hero must not give the answer away -- the bar is a teaser that
+    // reshuffles every 3 s (motdShuffle), numbers hidden; the real verdict is in the analysis.
+    const p = { p1: 40, x: t.sport === "football" ? 25 : 0, p2: 35 };
     return `<button type="button" class="motd" id="motd" data-id="${esc(t.match_id)}" data-start="${esc(t.start_utc)}">
       <div class="motd-top"><span class="motd-k">⭐ МАТЧ ДНЯ ОТ ИИ</span><span class="motd-lg">${SPORT_EMOJI[t.sport] || "🏆"} ${esc(t.league || "")}</span></div>
       <div class="motd-teams"><div class="motd-t">${crest(t.team_a, t.team_a_logo)}<span>${esc(t.team_a)}</span></div>
         <div class="motd-mid"><div class="motd-cd" id="motd-cd">—</div><small>до начала</small></div>
         <div class="motd-t">${crest(t.team_b, t.team_b_logo)}<span>${esc(t.team_b)}</span></div></div>
-      ${probStrip(p, t, null).replace('<div class="ps-title">🤖 ИИ</div>', "")}
-      <div class="motd-v">🏁 ИИ: <b>${esc(fav)}</b> — <b>${pct}%</b>${t.label ? ` · 🎯 ${esc(t.label)} @ ${Number(t.odds).toFixed(2)}` : locked ? ` · <span class="motd-lock">🔒 ставка в MAX</span>` : ""}</div>
+      <div class="motd-ps">${probStrip(p, t, null).replace('<div class="ps-title">🤖 ИИ</div>', "")}</div>
+      <div class="motd-v">🔒 ИИ уже посчитал, кто победит${locked ? " — прогноз и ставка в MAX" : ""}</div>
       <div class="motd-go">Открыть разбор →</div></button>`;
   }
   function startMotdTimer() {
@@ -3511,6 +3511,14 @@ an_news: "News (injuries, form, suspensions)",
       cd.textContent = s ? `${h ? h + ":" : ""}${String(mnt).padStart(h ? 2 : 1, "0")}:${String(sec).padStart(2, "0")}` : "LIVE";
     };
     const tm = setInterval(upd, 1000); upd();
+    const draw = el.querySelector(".ps-x");
+    const shuffle = setInterval(() => {
+      const bars = el.querySelectorAll(".motd-ps .ps i");
+      if (!document.getElementById("motd")) return clearInterval(shuffle);
+      const r = () => 15 + Math.random() * 50;
+      const v = [r(), draw ? 10 + Math.random() * 20 : 0, r()];
+      [...bars].forEach((b, i) => { b.style.flex = String(v[i] || 0.0001); });
+    }, 3000);
     el.addEventListener("click", () => renderAiAnalysis(`/api/ai/analysis?match_id=${encodeURIComponent(el.dataset.id)}`, renderHome));
   }
   // confetti when yesterday's forecasts came in (once per app open)

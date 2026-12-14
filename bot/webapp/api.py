@@ -404,6 +404,8 @@ def register_api(
                                  "probabilities", "predicted")}
         out["start_label"] = format_match_start(p["start_utc"])
         out["label"], out["odds"] = (p["label"], p["odds"]) if access else (None, None)
+        if not access:  # owner 2026-12-14: the hero is a teaser, the verdict is MAX-only
+            out["probabilities"], out["predicted"], out["confidence"] = None, None, None
         return _crests(out)
 
     def _yesterday(now: datetime) -> dict:
