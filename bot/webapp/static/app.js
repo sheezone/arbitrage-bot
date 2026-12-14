@@ -2110,7 +2110,7 @@ an_news: "News (injuries, form, suspensions)",
       }</div>
       <div class="card max-what"><div class="max-what-h">💎 ${tr("max_what")}</div>
         ${["max_0", "max_1", "max_3", "max_4"].map((k) => `<div class="max-li">✅ ${tr(k)}</div>`).join("")}</div>
-      <div class="sub-pitch">🧠 10 разборов в день + ставка ИИ в каждом</div>
+      <div class="sub-pitch">🧠 10 разборов матчей в день</div>
       <div class="meta-line">${methods.length ? t("sub_choose") : t("pay_no_methods")}</div>
       <div id="pay-status"></div>
       ${methods.length ? plans : ""}`;
