@@ -2110,7 +2110,7 @@ an_news: "News (injuries, form, suspensions)",
       }</div>
       <div class="card max-what"><div class="max-what-h">💎 ${tr("max_what")}</div>
         ${["max_0", "max_1", "max_3", "max_4"].map((k) => `<div class="max-li">✅ ${tr(k)}</div>`).join("")}</div>
-      <div class="sub-pitch">💡 Окупается одной зашедшей ставкой</div>
+      <div class="sub-pitch">🧠 10 разборов в день + ставка ИИ в каждом</div>
       <div class="meta-line">${methods.length ? t("sub_choose") : t("pay_no_methods")}</div>
       <div id="pay-status"></div>
       ${methods.length ? plans : ""}`;
@@ -2957,12 +2957,10 @@ an_news: "News (injuries, form, suspensions)",
   // «Прогнозы ИИ, которые зашли» (owner 2026-10-24): the bot's own verified wins -- a
   // full-screen intro on the first launch, a swipeable carousel on home afterwards.
   function winCoupon(w, mini) {
-    const profit = Math.round(10000 * w.odds - 10000).toLocaleString("ru-RU");
-    const ret = Math.round(10000 * w.odds).toLocaleString("ru-RU");
     return `<div class="wc ${mini ? "wc-mini" : ""}"><div class="wc-top"><span>${SPORT_EMOJI[w.sport] || "🏆"} ${esc(w.league)} · ${esc(w.date)}</span><span class="wc-ok">✅${mini ? "" : " ЗАШЛО"}</span></div>
       <div class="wc-teams">${esc(w.team_a)} — ${esc(w.team_b)}</div>
       <div class="wc-bet">${mini ? "" : "Прогноз ИИ: "}<b>${esc(w.label)}</b> @ <b>${Number(w.odds).toFixed(2)}</b></div>
-      <div class="wc-row"><span class="wc-score">${esc(w.score || "")}</span><span class="wc-money">${mini ? `<span>+${profit} ₽</span>` : `<i>10 000 ₽ →</i> <span>${ret} ₽</span>`}</span></div></div>`;
+      <div class="wc-row"><span class="wc-score">${esc(w.score || "")}</span><span class="wc-money"><i>кэф</i> <span>${Number(w.odds).toFixed(2)}</span></span></div></div>`;
   }
 
   // «Поделиться выигрышем» (owner 2026-10-24): coupon screenshot + consent -> the AI reads
